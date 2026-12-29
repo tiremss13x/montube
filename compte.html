@@ -4,98 +4,325 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MonTube — Mon compte</title>
-  <link rel="stylesheet" href="css/style.css?v=20260101">
-  <link rel="stylesheet" href="css/interactions.css?v=20260101">
-  <link rel="stylesheet" href="_bonus.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    /* ============ Thème plein écran — fusionné avec l'interface du Feed ============ */
+    :root {
+      --bg: #0a0a0f;
+      --panel: rgba(255,255,255,.045);
+      --panel-solid: #14141c;
+      --line: rgba(255,255,255,.09);
+      --text: #f2f2f5;
+      --muted: #9a9aa8;
+      --accent: #ff2e63;
+      --accent2: #4f7cff;
+      --ok: #2ee06f;
+      --warn: #ffb02e;
+      --grad: linear-gradient(135deg, var(--accent), #b02eff 55%, var(--accent2));
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body {
+      font-family: "Outfit", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(79,124,255,.14), transparent 60%),
+                  radial-gradient(1000px 500px at 10% 110%, rgba(255,46,99,.12), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    input, select, textarea {
+      font-family: inherit; font-size: 14px; color: var(--text);
+      background: rgba(0,0,0,.35); border: 1px solid var(--line);
+      border-radius: 12px; padding: 12px 14px; width: 100%; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(79,124,255,.18);
+    }
+
+    /* ---------- Barre du haut (même style que le feed) ---------- */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      height: 58px; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+      background: rgba(10,10,15,.82); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .logo { font-weight: 800; font-size: 20px; letter-spacing: .5px; white-space: nowrap; }
+    .logo span {
+      background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav-pills { display: flex; gap: 8px; margin-left: auto; overflow-x: auto; }
+    .nav-pills a {
+      padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      color: var(--muted); border: 1px solid transparent; white-space: nowrap;
+      transition: .2s;
+    }
+    .nav-pills a:hover { color: var(--text); background: var(--panel); }
+    .nav-pills a.actif, .nav-pills a.publier {
+      color: #fff; background: var(--grad); box-shadow: 0 4px 18px rgba(176,46,255,.35);
+    }
+    #auth-slot { display: flex; align-items: center; }
+    #auth-slot .btn-upload {
+      padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--line); white-space: nowrap;
+      transition: .2s;
+    }
+    #auth-slot .btn-upload:hover { border-color: var(--accent); color: #fff; }
+
+    /* ---------- Zone principale ---------- */
+    .wrap { max-width: 860px; margin: 0 auto; padding: 86px 16px 40px; }
+    .section-title {
+      font-size: clamp(22px, 4vw, 30px); font-weight: 800; margin-bottom: 18px;
+    }
+    .section-title small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+
+    /* ---------- Cartes façon feed ---------- */
+    .form-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+      padding: 22px; margin-bottom: 18px; backdrop-filter: blur(8px);
+    }
+    .form-titre { font-size: 16px; font-weight: 800; margin-bottom: 14px; letter-spacing: .3px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    .note { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+    .form-erreur { color: var(--accent); font-size: 13px; font-weight: 600; min-height: 0; margin-bottom: 6px; }
+    .form-erreur.visible:empty { display: none; }
+
+    .btn-grand {
+      display: inline-block; width: 100%; padding: 14px; border: 0; border-radius: 14px;
+      font-size: 15px; font-weight: 800; color: #fff; background: var(--grad);
+      box-shadow: 0 6px 22px rgba(176,46,255,.35); transition: transform .15s, filter .2s;
+    }
+    .btn-grand:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-danger {
+      padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(255,46,99,.5);
+      background: rgba(255,46,99,.12); color: #ff8aa6; font-weight: 700; font-size: 14px;
+      transition: .2s;
+    }
+    .btn-danger:hover { background: rgba(255,46,99,.28); color: #fff; }
+
+    /* ---------- Onglets (sous-filtres) ---------- */
+    .sub-filtres { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+    .sous-tab {
+      padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+      transition: .2s;
+    }
+    .sous-tab:hover { color: var(--text); }
+    .sous-tab.active {
+      color: #fff; background: var(--grad); border-color: transparent;
+      box-shadow: 0 4px 16px rgba(176,46,255,.35);
+    }
+    .sous-tab-feed { border-style: dashed; }
+    .sous-tab-feed.active { border-style: solid; }
+
+    /* ---------- Bandeau profil ---------- */
+    .profil-bandeau {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(255,46,99,.14), rgba(79,124,255,.14));
+      border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; margin-bottom: 6px;
+    }
+    .profil-avatar {
+      width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 40px; line-height: 1; overflow: hidden;
+      background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.18); flex: 0 0 auto;
+    }
+    .profil-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .btn-deco {
+      margin-left: auto; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 13px;
+      background: rgba(0,0,0,.35); color: var(--muted); border: 1px solid var(--line); transition: .2s;
+    }
+    .btn-deco:hover { color: #ff8aa6; border-color: rgba(255,46,99,.5); }
+
+    /* ---------- Badges ---------- */
+    .badge {
+      display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .4px;
+      padding: 3px 8px; border-radius: 999px; vertical-align: middle;
+    }
+    .badge-pro { background: rgba(255,176,46,.16); color: var(--warn); border: 1px solid rgba(255,176,46,.4); }
+    .badge-amateur { background: rgba(46,224,111,.14); color: var(--ok); border: 1px solid rgba(46,224,111,.4); }
+
+    /* ---------- Avatar / emoji picker ---------- */
+    .emoji-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .emoji-btn {
+      width: 46px; height: 46px; font-size: 24px; border-radius: 14px;
+      background: rgba(0,0,0,.3); border: 1px solid var(--line); transition: .15s;
+    }
+    .emoji-btn:hover { transform: scale(1.1); }
+    .emoji-btn.choisi { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,46,99,.25); }
+    .avatar-sm { font-size: 16px; vertical-align: middle; }
+    .avatar-photo { object-fit: cover; }
+
+    /* ---------- Stats ---------- */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .stat {
+      background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; text-align: center;
+    }
+    .stat-val { font-size: 22px; font-weight: 800; background: var(--grad);
+      -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .stat-nom { font-size: 11.5px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .6px; }
+
+    /* ---------- Genres ---------- */
+    .genres-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+    .genre-chip {
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      background: rgba(0,0,0,.3); color: var(--muted); border: 1px solid var(--line); transition: .15s;
+    }
+    .genre-chip:hover { color: var(--text); }
+    .genre-chip.choisi { color: #fff; background: var(--grad); border-color: transparent; }
+
+    /* ---------- Tableau du filtre ---------- */
+    .filtre-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    table.chart-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .chart-table th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line);
+    }
+    .chart-table td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .chart-table tr:hover td { background: rgba(255,255,255,.03); }
+    .chart-table .pos { font-weight: 800; }
+    .chart-table .points { font-weight: 700; color: var(--accent2); }
+    .artiste-cell { white-space: nowrap; }
+
+    /* ---------- Aperçus vidéo / liens ---------- */
+    .intro-video { width: 100%; max-width: 480px; aspect-ratio: 16/9; border: 0; border-radius: 14px; display: block; margin: 8px 0; }
+    .yt-apercu { max-width: 240px; border-radius: 12px; display: block; margin-top: 6px; }
+    .intro-legende { font-size: 12.5px; color: var(--muted); }
+    .intro-legende:hover { color: var(--text); text-decoration: underline; }
+    .lien-bouton {
+      display: inline-block; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 13.5px;
+      background: rgba(79,124,255,.14); border: 1px solid rgba(79,124,255,.4); color: #a9c0ff;
+      transition: .2s;
+    }
+    .lien-bouton:hover { background: rgba(79,124,255,.3); color: #fff; }
+
+    /* ---------- Auth (écran d'accueil connexion) ---------- */
+    .auth-wrap { max-width: 460px; margin: 4vh auto; text-align: center; }
+    .auth-wrap .form-card { text-align: left; }
+    .separateurs {
+      display: flex; align-items: center; gap: 10px; color: var(--muted);
+      font-size: 11.5px; text-transform: uppercase; letter-spacing: .8px; margin: 16px 0;
+    }
+    .separateurs::before, .separateurs::after {
+      content: ""; flex: 1; height: 1px; background: var(--line);
+    }
+    .social-btns { display: flex; gap: 10px; }
+    .btn-social {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px; border-radius: 14px; font-weight: 700; font-size: 13.5px;
+      background: rgba(0,0,0,.3); border: 1px solid var(--line); color: var(--text); transition: .2s;
+    }
+    .btn-social:hover { border-color: var(--accent2); transform: translateY(-1px); }
+
+    /* ---------- Mode Feed intégré plein écran ---------- */
+    body.feed-mode { overflow: hidden; }
+    body.feed-mode .wrap { max-width: none; padding: 58px 0 0; margin: 0; }
+    body.feed-mode #vue-compte .profil-bandeau,
+    body.feed-mode #vue-compte .sub-filtres,
+    body.feed-mode footer.site-footer { display: none; }
+    #feed-integre { display: none; }
+    body.feed-mode #feed-integre { display: block; }
+    #feed-frame {
+      display: block; width: 100%; height: calc(100dvh - 58px); border: 0;
+      background: var(--bg);
+    }
+    /* Barre flottante pour revenir des onglets quand le feed est affiché */
+    .feed-retour {
+      display: none; position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: 16px; z-index: 60; padding: 10px 20px; border-radius: 999px;
+      font-weight: 800; font-size: 13.5px; color: #fff; background: var(--grad);
+      box-shadow: 0 8px 26px rgba(0,0,0,.5); border: 0;
+    }
+    body.feed-mode .feed-retour { display: block; }
+
+    footer.site-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+  </style>
 </head>
 <body>
 
-  <!-- Header (identique aux autres pages) -->
-  <header class="header">
-    <div class="header-inner">
-      <a href="index.html" class="logo">Mon<span>Tube</span></a>
-      <div class="search-bar">
-        <input type="text" id="search-input" placeholder="Rechercher un beatmaker ou un artiste...">
-        <button onclick="location.href='classement.html'">🔍</button>
-      </div>
-      <nav class="header-nav">
-        <a href="index.html" class="nav-link">Accueil</a>
-        <a href="classement.html" class="nav-link">🏆 Classements</a>
-        <span id="auth-slot"><!-- Bouton Créer un compte / Mon compte (via auth.js) --></span>
-        <a href="upload.html" class="btn-upload">⬆ Publier</a>
-      </nav>
-    </div>
+  <!-- ===== Barre du haut (fusion avec l'interface du feed) ===== -->
+  <header class="topbar">
+    <a class="logo" href="index.html">Mon<span>Tube</span></a>
+    <nav class="nav-pills">
+      <a href="index.html">🏠 Accueil</a>
+      <a href="feed.html">📱 Feed</a>
+      <a href="classement.html">📊 Classements</a>
+      <a href="publication.html" class="publier">＋ Publier</a>
+    </nav>
+    <div id="auth-slot"><!-- Bouton compte injecté par auth.js --></div>
   </header>
 
-  <main class="container">
+  <main class="wrap">
 
     <!-- ===== Vue déconnecté : Créer un compte / Se connecter ===== -->
-    <section id="vue-auth" class="auth-wrap" style="display:none;">
-      <h2 class="section-title" id="auth-title">👤 Créer un compte</h2>
+    <section id="vue-auth">
+      <div class="auth-wrap">
+        <h1 class="section-title" id="auth-title">👤 Créer un compte
+          <small>Rejoins la communauté MonTube — c'est gratuit.</small>
+        </h1>
 
-      <!-- Sous-onglets connexion / inscription -->
-      <div class="sub-filtres">
-        <button class="sous-tab active" id="btn-mode-inscription" onclick="modeAuth('inscription')">✏️ Créer un compte</button>
-        <button class="sous-tab" id="btn-mode-connexion" onclick="modeAuth('connexion')">🔑 Se connecter</button>
-      </div>
+        <div class="sub-filtres" style="justify-content:center;">
+          <button id="btn-mode-inscription" class="sous-tab active" onclick="modeAuth('inscription')">✨ Inscription</button>
+          <button id="btn-mode-connexion" class="sous-tab" onclick="modeAuth('connexion')">🔑 Connexion</button>
+        </div>
 
-      <div class="form-card" id="form-inscription">
-        <div class="form-group">
-          <label>Pseudo artiste *</label>
-          <input type="text" id="insc-pseudo" placeholder="Ex : DJ Blaze" maxlength="30">
-        </div>
-        <div class="form-group">
-          <label>Email *</label>
-          <input type="email" id="insc-email" placeholder="vous@exemple.com">
-        </div>
-        <div class="form-group">
-          <label>Mot de passe * <small>(4 caractères minimum)</small></label>
-          <input type="password" id="insc-mdp" placeholder="••••••••">
-        </div>
-        <div class="form-group">
-          <label>Confirmer le mot de passe *</label>
-          <input type="password" id="insc-mdp2" placeholder="••••••••">
-        </div>
-        <div class="form-row">
+        <div class="form-card" id="form-inscription">
           <div class="form-group">
-            <label>Je suis… *</label>
-            <select id="insc-role">
-              <option value="beatmaker">🏆 Beatmaker</option>
-              <option value="chanteur">🎤 Chanteur / Artiste</option>
-            </select>
+            <label>Pseudo</label>
+            <input type="text" id="insc-pseudo" maxlength="30" placeholder="Ton pseudo artiste…">
           </div>
           <div class="form-group">
-            <label>Niveau *</label>
-            <select id="insc-type">
-              <option value="amateur">Amateur 🚀</option>
-              <option value="pro">Pro 🌟</option>
-            </select>
+            <label>Adresse email</label>
+            <input type="email" id="insc-email" placeholder="exemple@mail.com">
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Mot de passe</label>
+              <input type="password" id="insc-mdp" placeholder="4 caractères min.">
+            </div>
+            <div class="form-group">
+              <label>Confirmation</label>
+              <input type="password" id="insc-mdp2" placeholder="Confirme le mot de passe">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Je suis…</label>
+              <select id="insc-role">
+                <option value="beatmaker">🏆 Beatmaker</option>
+                <option value="chanteur">🎤 Chanteur / Artiste</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Mon niveau</label>
+              <select id="insc-type">
+                <option value="amateur">🚀 Amateur</option>
+                <option value="pro">🌟 Professionnel</option>
+              </select>
+            </div>
+          </div>
+          <p class="form-erreur" id="insc-erreur"></p>
+          <button class="btn-grand" onclick="inscription()">Créer mon compte 🚀</button>
         </div>
-        <p class="form-erreur" id="insc-erreur"></p>
-        <button class="btn-grand" onclick="inscription()">Créer mon compte 🚀</button>
-        <div class="separateur-ou"><span>ou</span></div>
-        <div class="social-btns">
-          <button class="btn-social btn-google" onclick="connexionGoogle()"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18"> Continuer avec Google</button>
-          <button class="btn-social btn-facebook" onclick="connexionFacebook()"><span class="fb-ico">f</span> Continuer avec Facebook</button>
-        </div>
-      </div>
 
-      <div class="form-card" id="form-connexion" style="display:none;">
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="conn-email" placeholder="vous@exemple.com">
-        </div>
-        <div class="form-group">
-          <label>Mot de passe</label>
-          <input type="password" id="conn-mdp" placeholder="••••••••">
-        </div>
-        <p class="form-erreur" id="conn-erreur"></p>
-        <button class="btn-grand" onclick="connexion()">Se connecter 🔑</button>
-        <div class="separateur-ou"><span>ou</span></div>
-        <div class="social-btns">
-          <button class="btn-social btn-google" onclick="connexionGoogle()"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18"> Continuer avec Google</button>
-          <button class="btn-social btn-facebook" onclick="connexionFacebook()"><span class="fb-ico">f</span> Continuer avec Facebook</button>
+        <div class="form-card" id="form-connexion" style="display:none;">
+          <div class="form-group">
+            <label>Adresse email</label>
+            <input type="email" id="conn-email" placeholder="exemple@mail.com">
+          </div>
+          <div class="form-group">
+            <label>Mot de passe</label>
+            <input type="password" id="conn-mdp" placeholder="Ton mot de passe">
+          </div>
+          <p class="form-erreur" id="conn-erreur"></p>
+          <button class="btn-grand" onclick="connexion()">Se connecter 🔑</button>
         </div>
       </div>
     </section>
@@ -105,7 +332,7 @@
       <!-- Bandeau profil -->
       <div class="profil-bandeau">
         <div id="pc-lien" style="display:none;"><!-- Image d'introduction / lien plateforme (via compte.js) --></div>
-        <div class="profil-avatar" id="pc-avatar" style="order:99;flex:0 0 auto;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1;overflow:hidden;border-radius:14px;background:rgba(255,255,255,.05);">🎧</div>
+        <div class="profil-avatar" id="pc-avatar">🎧</div>
         <div>
           <h2 id="pc-nom">—</h2>
           <p class="profil-meta" id="pc-meta">—</p>
@@ -113,26 +340,58 @@
         <button class="btn-deco" onclick="deconnexion()">Se déconnecter</button>
       </div>
 
-      <!-- Sous-onglets : Mon profil / Options / Préférences -->
+      <!-- Sous-onglets : Mon profil / Options / Préférences / Feed -->
       <div class="sub-filtres">
         <button class="sous-tab active" data-onglet="profil" onclick="switchOnglet('profil')">👤 Mon profil</button>
         <button class="sous-tab" data-onglet="options" onclick="switchOnglet('options')">⚙️ Options</button>
         <button class="sous-tab" data-onglet="preferences" onclick="switchOnglet('preferences')">🎛️ Préférences</button>
+        <button class="sous-tab sous-tab-feed" data-onglet="feed" onclick="switchOnglet('feed')">📱 Feed</button>
       </div>
 
       <div id="onglet-contenu"><!-- Rempli par compte.js --></div>
+
+      <!-- Interface du feed intégrée plein écran (iframe feed.html) -->
+      <div id="feed-integre">
+        <iframe id="feed-frame" title="Feed MonTube" loading="lazy"></iframe>
+      </div>
     </section>
 
   </main>
 
-  <footer class="footer">
+  <!-- Bouton flottant pour quitter le feed intégré -->
+  <button class="feed-retour" onclick="switchOnglet('profil')">✕ Fermer le feed</button>
+
+  <footer class="site-footer">
     <p>© 2025 MonTube — Tous droits réservés.</p>
   </footer>
 
-  <script src="js/donnees.js?v=20260101"></script>
-  <script src="js/auth.js?v=20260101"></script>
-  <script src="js/social.js?v=20260101"></script>
-  <script src="js/interactions.js?v=20260101"></script>
-  <script src="js/compte.js?v=20260101"></script>
+  <script src="js/donnees.js?v=20260102"></script>
+  <script src="js/auth.js?v=20260102"></script>
+  <script src="js/social.js?v=20260102"></script>
+  <script src="js/interactions.js?v=20260102"></script>
+  <script src="js/compte.js?v=20260102"></script>
+  <script>
+    // ===== Patch : onglet "Feed" intégré (sans toucher à compte.js) =====
+    (function () {
+      const _renderOnglet = window.renderOnglet;
+
+      window.renderOnglet = function (u) {
+        if (ongletActif === "feed") {
+          // Mode plein écran : on masque tout, on affiche l'iframe du feed
+          document.body.classList.add("feed-mode");
+          document.getElementById("onglet-contenu").style.display = "none";
+          document.getElementById("feed-integre").style.display = "block";
+          const frame = document.getElementById("feed-frame");
+          if (!frame.getAttribute("src")) frame.setAttribute("src", "feed.html?v=20260102");
+          return;
+        }
+        // Retour aux onglets classiques
+        document.body.classList.remove("feed-mode");
+        document.getElementById("feed-integre").style.display = "none";
+        document.getElementById("onglet-contenu").style.display = "";
+        _renderOnglet(u);
+      };
+    })();
+  </script>
 </body>
 </html>
