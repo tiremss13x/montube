@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MonTube — Page artiste</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/interactions.css">
+  <link rel="stylesheet" href="_bonus.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">Mon<span>Tube</span></a>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Rechercher un titre ou un artiste...">
+        <button onclick="rechercheDepuisArtiste()">🔍</button>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Accueil</a>
+        <a href="classement.html" class="nav-link">🏆 Classements</a>
+        <span id="auth-slot"></span>
+        <a href="upload.html" class="btn-upload">⬆ Publier</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Bannière artiste -->
+  <main class="container">
+    <div id="banniere-artiste" class="fiche-artiste">
+      <!-- Généré en JS -->
+    </div>
+  </main>
+
+  <!-- Derniers morceaux -->
+  <main class="container">
+    <h2 class="section-title">🎵 Derniers morceaux</h2>
+    <div class="grid" id="music-grid">
+      <!-- Généré en JS -->
+    </div>
+  </main>
+
+  <!-- Vidéo YouTube (sous les derniers morceaux) -->
+  <main class="container">
+    <h2 class="section-title">▶ Vidéo YouTube</h2>
+    <div id="youtube-artiste">
+      <!-- Généré en JS -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© 2025 MonTube — Tous droits réservés.</p>
+    <p>
+      <a href="#">Conditions d'utilisation</a> ·
+      <a href="#">Confidentialité</a> ·
+      <a href="#">Signalement (DMCA)</a> ·
+      <a href="#">Mentions légales</a>
+    </p>
+  </footer>
+
+  <script src="js/donnees.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/biblio.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/artiste.js"></script>
+</body>
+</html>
