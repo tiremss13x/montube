@@ -70,10 +70,17 @@ async function connexionGoogle() {
         client_id: MONTUBE_GOOGLE_CLIENT_ID,
         scope: "openid email profile",
         callback: (resp) => {
-          if (!resp || !resp.id_token) return;
-          const p = decodeJwtPayload(resp.id_token);
-          if (!p) return alert("Connexion Google échouée.");
-          connexionSociale({ fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" });
+          try {
+            console.log("[MonTube] réponse Google reçue :", resp);
+            if (!resp || !resp.id_token) return alert("Google n'a pas renvoyé de jeton d'identification. Réponse : " + JSON.stringify(resp));
+            const p = decodeJwtPayload(resp.id_token);
+            if (!p) return alert("Connexion Google échouée : jeton illisible.");
+            connexionSociale({ fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" });
+          } catch (e) { alert("Erreur pendant la connexion Google : " + e.message); }
+        },
+        error_callback: (e) => {
+          console.error("[MonTube] erreur Google :", e);
+          alert("Google a renvoyé une erreur : " + (e && (e.type || JSON.stringify(e))));
         },
       });
     }
