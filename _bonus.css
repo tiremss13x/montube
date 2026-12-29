@@ -1,0 +1,38 @@
+/* ===== Styles bonus (appliqués à tout le site) ===== */
+
+/* Badge AMATEUR (même apparence que le badge PRO) */
+.badge-amateur {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Ligne du classement : votre propre compte, surlignée */
+.moi-ligne td {
+  background: rgba(255, 235, 59, 0.14) !important;
+  font-weight: 700;
+}
+
+/* Badge "VOUS" */
+.badge-vous {
+  background: linear-gradient(90deg, #ffd600, #ffab00);
+  color: #111;
+  font-weight: 800;
+  font-size: 0.72em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+  display: inline-block;
+}
+
+/* Bandeau "votre place" sur la page classement */
+.ma-place {
+  text-align: center;
+  margin: 10px auto 4px;
+  font-size: 1.05em;
+}
+.ma-place:empty { display: none; }
+
+/* Petit détail des points bonus sous le score */
+.bonus-pts { color: var(--text-muted, #9aa4b2); font-size: 0.8em; }
