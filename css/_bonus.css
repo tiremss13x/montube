@@ -1,0 +1,11 @@
+.bonus-pts {
+  color: #4ade80;
+  font-size: 0.72rem;
+  font-weight: normal;
+}
+.regles-pts {
+  color: #9a9a9a;
+  font-size: 0.85rem;
+  margin: 4px 0 14px;
+}
+.regles-pts b { color: #4ade80; }
