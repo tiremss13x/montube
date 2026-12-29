@@ -32,12 +32,16 @@ function artistesInscrits() {
         points: 0,                   // pas de points de base pour un compte inscrit
         pointsLike: stats.points || 0, // bonus réel = likes × 10 + vues × 2
         nbVues: stats.vues || 0,
-        emoji: u.avatar || (u.role === "beatmaker" ? "🏆" : "🎤"),
+        emoji: estUrlAvatar(u.avatar) ? `<img class="avatar-emoji-img" src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : (u.avatar || (u.role === "beatmaker" ? "🏆" : "🎤")),
         youtube: normaliserYoutube(u.youtube || u.lien || ""),
         inscrit: true                // marqueur : ligne venant d'un compte inscrit
       };
     });
 }
+
+// Un avatar peut être une URL (photo Google/Facebook) ou un emoji.
+// Dans les listes/classements, on l'affiche en petite image si c'est une URL.
+function estUrlAvatar(a) { return /^https?:\/\//i.test(String(a || "")); }
 
 // Petit hash "maison" (démo — jamais de vrai mot de passe en clair ni en production !)
 function hashMdp(mdp) {
@@ -84,8 +88,8 @@ function majHeaderAuth() {
   if (!slot) return;
   const u = sessionUser();
   if (u) {
-    const avatar = (u.avatar && /^https?:\/\//.test(String(u.avatar)))
-      ? `<img src="${u.avatar}" class="avatar-mini" alt="" referrerpolicy="no-referrer">`
+    const avatar = estUrlAvatar(u.avatar)
+      ? `<img src="${esc(u.avatar)}" class="avatar-mini" alt="" referrerpolicy="no-referrer">`
       : "👤";
     slot.innerHTML = `<a href="compte.html" class="btn-upload btn-compte" title="Mon compte">${avatar} ${u.pseudo}</a>`;
   } else {
