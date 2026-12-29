@@ -4,7 +4,7 @@
 // Une fois connectés, un compte MonTube est créé/réutilisé dans le localStorage.
 
 // ⚙️ IDENTIFIANTS À REMPLIR PAR LE PROPRIÉTAIRE DU SITE :
-const MONTUBE_GOOGLE_CLIENT_ID = ""; // ex : "1234567890-abc.apps.googleusercontent.com"
+const MONTUBE_GOOGLE_CLIENT_ID = "8891469236-rn1jeamte3ou5bjji4uajvp36ie6d62i.apps.googleusercontent.com";
 const MONTUBE_FB_APP_ID = "";        // ex : "123456789012345"
 
 // ---------- Utilitaires ----------
