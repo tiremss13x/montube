@@ -103,27 +103,60 @@ async function connexionGoogle() {
   } catch { alert("Impossible de charger Google. Vérifiez votre connexion."); }
 }
 
-// ---------- FACEBOOK ----------
-let _fbPret = false;
+// ---------- FACEBOOK (OAuth page entière, SANS SDK JS) ----------
+// Plan B : au lieu du popup FB.login (qui exige la validation du domaine JSSDK),
+// on redirige la page vers la boîte de dialogue OAuth de Facebook.
+// Facebook renvoie sur compte.html avec #access_token=... dans l'URL.
+// Seul le champ "URIs de redirection OAuth valides" est requis — déjà configuré.
+const FB_STATE_KEY = "montube_fb_state";
+
 async function connexionFacebook() {
   if (!MONTUBE_FB_APP_ID) return socialNonConfig("Facebook");
-  try {
-    window.fbAsyncInit = function () {
-      FB.init({ appId: MONTUBE_FB_APP_ID, cookie: true, xfbml: false, version: "v21.0" });
-      _fbPret = true;
-    };
-    await loadScript("https://connect.facebook.net/fr_FR/sdk.js");
-    FB.login(function (resp) {
-      if (!resp || !resp.authResponse) return; // refusé ou fermé
-      FB.api("/me", { fields: "name,email,picture.width(256).height(256)" }, function (me) {
-        if (!me || me.error) return alert("Connexion Facebook échouée.");
-        connexionSociale({
-          fournisseur: "Facebook",
-          email: me.email || ("fb-" + me.id + "@facebook.montube"),
-          pseudo: me.name || "Artiste FB",
-          avatar: me.picture && me.picture.data ? me.picture.data.url : "",
-        });
-      });
-    }, { scope: "public_profile,email" });
-  } catch { alert("Impossible de charger Facebook. Vérifiez votre connexion."); }
+  const redirectUri = location.origin + location.pathname.replace(/[^/]*$/, "") + "compte.html";
+  // anti-CSRF : état aléatoire vérifié au retour
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { sessionStorage.setItem(FB_STATE_KEY, state); } catch {}
+  const p = new URLSearchParams({
+    client_id: MONTUBE_FB_APP_ID,
+    redirect_uri: redirectUri,
+    response_type: "token",
+    scope: "public_profile,email",
+    state: state,
+    // rattrapage si l'app est en mode dev : fenêtre de dialogue forcée
+    auth_type: "reauthenticate",
+  });
+  location.href = "https://www.facebook.com/v21.0/dialog/oauth?" + p.toString();
 }
+
+// Au chargement de la page : si Facebook nous a renvoyés avec un jeton, on le consomme.
+async function traiterRetourFacebook() {
+  if (!location.hash.includes("access_token=")) return;
+  const params = new URLSearchParams(location.hash.substring(1));
+  const token = params.get("access_token");
+  const etat = params.get("state");
+  let etatAttendu = null;
+  try { etatAttendu = sessionStorage.getItem(FB_STATE_KEY); sessionStorage.removeItem(FB_STATE_KEY); } catch {}
+  if (etatAttendu && etat !== etatAttendu) {
+    alert("Connexion Facebook : état invalide. Réessayez.");
+    history.replaceState(null, "", location.pathname + location.search);
+    return;
+  }
+  if (!token) return;
+  try {
+    const p = new URLSearchParams({ fields: "id,name,email,picture.width(256).height(256)", access_token: token });
+    const r = await fetch("https://graph.facebook.com/me?" + p.toString());
+    const me = await r.json();
+    if (!me || me.error) throw new Error(me && me.error.message);
+    connexionSociale({
+      fournisseur: "Facebook",
+      email: me.email || ("fb-" + me.id + "@facebook.montube"),
+      pseudo: me.name || "Artiste FB",
+      avatar: me.picture && me.picture.data ? me.picture.data.url : "",
+    });
+  } catch (e) {
+    alert("Connexion Facebook échouée : " + e.message);
+  }
+  // nettoyage de l'URL (on retire le #access_token)
+  history.replaceState(null, "", location.pathname + location.search);
+}
+document.addEventListener("DOMContentLoaded", traiterRetourFacebook);
