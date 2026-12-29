@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publier — MonTube</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/interactions.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">Mon<span>Tube</span></a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Accueil</a>
+        <a href="classement.html" class="nav-link">🏆 Classements</a>
+        <a href="compte.html" class="nav-link">👤 Mon compte</a>
+        <span id="auth-slot"></span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">⬆ Publier un titre</h1>
+
+    <!-- Pas connecté ? -->
+    <div id="pas-connecte" class="form-card" style="display:none;text-align:center;">
+      <p style="font-size:40px;margin:10px 0;">🔒</p>
+      <p class="note" style="font-size:15px;">Vous devez être connecté à votre compte pour publier un titre.</p>
+      <br>
+      <a href="compte.html" class="btn-grand" style="display:inline-block;text-decoration:none;text-align:center;">Se connecter / Créer un compte</a>
+    </div>
+
+    <!-- Formulaire -->
+    <div id="zone-upload" style="display:none;">
+      <div class="form-card">
+        <h3 class="form-titre">🎧 Nouveau titre — audio ou vidéo</h3>
+        <p class="note" id="upload-info"></p>
+
+        <div class="form-group">
+          <label>Titre du morceau *</label>
+          <input type="text" id="up-titre" placeholder="Ex : Nuit Électrique" maxlength="80">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Genre</label>
+            <select id="up-genre">
+              <option>Pop</option><option>Rock</option><option>Électro</option>
+              <option>Hip-Hop</option><option>R&amp;B</option><option>Folk</option>
+              <option>Trap</option><option>Acoustique</option><option>Drill</option>
+              <option>Rap</option><option>Reggae</option><option>Dubstep</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Fichier * (audio ou vidéo)</label>
+            <input type="file" id="up-fichier" accept="audio/*,video/*">
+          </div>
+        </div>
+
+        <p class="form-erreur" id="up-erreur"></p>
+
+        <button class="btn-grand" id="btn-publier">🚀 Publier mon titre</button>
+        <p class="note" id="up-statut"></p>
+      </div>
+    </div>
+
+    <!-- Liste des titres en ligne -->
+    <div id="zone-liste" style="display:none;">
+      <h2 class="section-title">🌍 Titres en ligne sur le site <span id="nb-titres" class="count-badge"></span></h2>
+      <div id="liste-uploads"></div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 MonTube — Tous droits réservés.</p>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/biblio.js"></script>
+  <script src="js/upload.js"></script>
+</body>
+</html>
