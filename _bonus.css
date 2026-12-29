@@ -37,6 +37,40 @@
 /* Petit détail des points bonus sous le score */
 .bonus-pts { color: var(--text-muted, #9aa4b2); font-size: 0.8em; }
 
+
+/* ===== Règles de points (page classement) ===== */
+.regles-pts {
+  color: #9a9a9a;
+  font-size: 0.85rem;
+  margin: 4px 0 14px;
+}
+.regles-pts b { color: #4ade80; }
+
+/* ===== Connexion sociale (Google / Facebook) ===== */
+.separateur-ou {
+  display: flex; align-items: center; gap: 12px;
+  margin: 18px 0 14px; color: #888; font-size: 0.9em;
+}
+.separateur-ou::before, .separateur-ou::after {
+  content: ""; flex: 1; height: 1px; background: rgba(128,128,128,.35);
+}
+.social-btns { display: flex; flex-direction: column; gap: 10px; }
+.btn-social {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 12px 16px; border-radius: 10px;
+  font-size: 1em; font-weight: 600; cursor: pointer;
+  border: 1px solid rgba(128,128,128,.4); background: #fff; color: #222;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.btn-social:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.btn-social.btn-google { background: #fff; color: #3c4043; }
+.btn-social.btn-facebook { background: #1877f2; color: #fff; border-color: #1877f2; }
+.btn-social .fb-ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 4px; background: #fff; color: #1877f2;
+  font-family: Georgia, serif; font-weight: 800; font-size: 15px; line-height: 1;
+}
+
 /* ===== Avatars photo (connexion Google / Facebook) ===== */
 
 /* Petite photo ronde dans le header (à côté du pseudo) */
