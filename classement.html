@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MonTube — Classements Beatmakers & Chanteurs</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/interactions.css">
+  <link rel="stylesheet" href="css/_bonus.css">
+</head>
+<body>
+
+  <!-- Header (même que l'accueil) -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">Mon<span>Tube</span></a>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Rechercher un beatmaker ou un artiste...">
+        <button onclick="searchClassement()">🔍</button>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Accueil</a>
+        <a href="classement.html" class="nav-link active">🏆 Classements</a>
+        <span id="auth-slot"></span>
+        <a href="upload.html" class="btn-upload">⬆ Publier</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Onglets : 2 classements -->
+  <div class="tabs">
+    <button class="tab active" data-role="beatmaker" onclick="switchRole('beatmaker')">🏆 Classement Beatmakers</button>
+    <button class="tab" data-role="chanteur" onclick="switchRole('chanteur')">🎤 Classement Artistes & Chanteurs</button>
+  </div>
+
+  <!-- Sous-filtres PRO / AMATEUR -->
+  <div class="sub-filtres">
+    <button class="sous-tab active" data-type="tous" onclick="switchType('tous')">Tous</button>
+    <button class="sous-tab" data-type="pro" onclick="switchType('pro')">Pros 🌟</button>
+    <button class="sous-tab" data-type="amateur" onclick="switchType('amateur')">Amateurs 🚀</button>
+  </div>
+
+  <main class="container">
+    <!-- Fiche artiste en avant (grande vidéo YouTube) : affichée quand on tape un nom d'artiste -->
+    <div id="fiche-artiste"></div>
+
+    <h2 class="section-title" id="classement-title">🏆 Classement Beatmakers</h2>
+    <p class="regles-pts">💡 Chaque <b>👍 like</b> apporte <b>10 pts</b> à l'artiste, chaque <b>👁 vue</b> <b>2 pts</b> (1 seul like et 1 seule vue par compte et par titre). Le score affiché = points de base + ton bonus.</p>
+  <p class="ma-place" id="ma-place"></p>
+
+    <!-- Podium Top 3 -->
+    <div class="podium" id="podium">
+      <!-- Généré en JS -->
+    </div>
+
+    <!-- Tableau du classement -->
+    <table class="chart-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nom</th>
+          <th>Niveau</th>
+          <th>Genre</th>
+          <th>Abonnés</th>
+          <th>Écoutes</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody id="chart-body">
+        <!-- Généré en JS -->
+      </tbody>
+    </table>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© 2025 MonTube — Tous droits réservés.</p>
+    <p>
+      <a href="#">Conditions d'utilisation</a> ·
+      <a href="#">Confidentialité</a> ·
+      <a href="#">Signalement (DMCA)</a>
+    </p>
+  </footer>
+
+  <script src="js/donnees.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/classement.js"></script>
+</body>
+</html>
