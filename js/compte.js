@@ -136,7 +136,7 @@ function renderBandeau(u) {
   // L'avatar peut être un emoji OU une URL de photo (connexion Google/Facebook)
   const zoneAvatar = document.getElementById("pc-avatar");
   if (/^https?:\/\//i.test(String(u.avatar || ""))) {
-    zoneAvatar.innerHTML = `<img class="avatar-photo" src="${esc(u.avatar)}" alt="Photo de ${esc(u.pseudo)}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;">
+    zoneAvatar.innerHTML = `<img class="avatar-photo" src="${esc(u.avatar)}" alt="Photo de ${esc(u.pseudo)}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;">`;
   } else {
     zoneAvatar.textContent = u.avatar;
   }
