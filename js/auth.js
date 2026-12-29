@@ -89,7 +89,7 @@ function majHeaderAuth() {
   const u = sessionUser();
   if (u) {
     const avatar = estUrlAvatar(u.avatar)
-      ? `<img src="${esc(u.avatar)}" class="avatar-mini" alt="" referrerpolicy="no-referrer">`
+      ? `<img src="${esc(u.avatar)}" class="avatar-mini" alt="" referrerpolicy="no-referrer" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle;">`
       : "👤";
     slot.innerHTML = `<a href="compte.html" class="btn-upload btn-compte" title="Mon compte">${avatar} ${u.pseudo}</a>`;
   } else {
