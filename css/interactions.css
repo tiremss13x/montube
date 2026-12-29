@@ -1,0 +1,55 @@
+/* ===== Likes 👍 & vues 👁 (interactions.js) ===== */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.like-btn {
+  background: #2b2b2b;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.like-btn:hover { background: #3a3a3a; transform: scale(1.06); }
+.like-btn.liked {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+  color: #fff;
+}
+.vues-badge {
+  font-size: 0.82rem;
+  color: #9a9a9a;
+  background: #1f1f1f;
+  border: 1px solid #333;
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+/* Toast (messages like/vues) */
+.toast-msg {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: #111;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 9999;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+}
+.toast-msg.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
