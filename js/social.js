@@ -56,6 +56,7 @@ function connexionSociale(profil) {
       avatar: profil.avatar || "🎧",
       fournisseur: profil.fournisseur,
       date: Date.now(),
+      creeLe: Date.now(),
     };
     list.push(u);
     saveUsers(list);
