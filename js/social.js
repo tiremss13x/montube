@@ -30,6 +30,16 @@ function socialNonConfig(fournisseur) {
   alert("La connexion " + fournisseur + " arrive très bientôt sur MonTube !\n\n(Son activation nécessite les identifiants officielles du propriétaire du site.)\n\nEn attendant, utilisez la création de compte classique (email + mot de passe).");
 }
 
+async function profilGoogleDepuisJeton(jeton) {
+  // Récupère email, nom et photo directement via l'API Google (OAuth2 userinfo)
+  const rep = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: "Bearer " + jeton },
+  });
+  const p = await rep.json();
+  if (!p || !p.email) throw new Error("profil Google illisible : " + JSON.stringify(p));
+  return { fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" };
+}
+
 // ---------- Connexion / création du compte MonTube via un fournisseur ----------
 function connexionSociale(profil) {
   // profil : { fournisseur, email, pseudo, avatar }
@@ -69,13 +79,18 @@ async function connexionGoogle() {
       _googleTokenClient = google.accounts.oauth2.initTokenClient({
         client_id: MONTUBE_GOOGLE_CLIENT_ID,
         scope: "openid email profile",
-        callback: (resp) => {
+        callback: async (resp) => {
           try {
             console.log("[MonTube] réponse Google reçue :", resp);
-            if (!resp || !resp.id_token) return alert("Google n'a pas renvoyé de jeton d'identification. Réponse : " + JSON.stringify(resp));
-            const p = decodeJwtPayload(resp.id_token);
-            if (!p) return alert("Connexion Google échouée : jeton illisible.");
-            connexionSociale({ fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" });
+            if (resp && resp.access_token) {
+              const profil = await profilGoogleDepuisJeton(resp.access_token);
+              return connexionSociale(profil);
+            }
+            if (resp && resp.id_token) {
+              const p = decodeJwtPayload(resp.id_token);
+              if (p) return connexionSociale({ fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" });
+            }
+            alert("Google n'a renvoyé aucun jeton. Clés reçues : " + Object.keys(resp || {}).join(", "));
           } catch (e) { alert("Erreur pendant la connexion Google : " + e.message); }
         },
         error_callback: (e) => {
