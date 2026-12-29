@@ -10,7 +10,7 @@ function afficherZoneUpload() {
     $("pas-connecte").style.display = "none";
     $("zone-upload").style.display = "";
     $("upload-info").innerHTML =
-      `Connecté en tant que <strong>${u.avatar || "👤"} ${u.pseudo}</strong> — ` +
+      `Connecté en tant que <strong>${estUrlAvatar(u.avatar) ? `<img class="avatar-mini" src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : (u.avatar || "👤")} ${u.pseudo}</strong> — ` +
       (u.type === "pro" ? '<span class="badge badge-pro">PRO</span>' : '<span class="badge badge-amateur">AMATEUR</span>');
   } else {
     $("pas-connecte").style.display = "";
