@@ -84,7 +84,10 @@ function majHeaderAuth() {
   if (!slot) return;
   const u = sessionUser();
   if (u) {
-    slot.innerHTML = `<a href="compte.html" class="btn-upload btn-compte" title="Mon compte">👤 ${u.pseudo}</a>`;
+    const avatar = (u.avatar && /^https?:\/\//.test(String(u.avatar)))
+      ? `<img src="${u.avatar}" class="avatar-mini" alt="" referrerpolicy="no-referrer">`
+      : "👤";
+    slot.innerHTML = `<a href="compte.html" class="btn-upload btn-compte" title="Mon compte">${avatar} ${u.pseudo}</a>`;
   } else {
     slot.innerHTML = `<a href="compte.html" class="btn-upload">👤 Créer un compte</a>`;
   }
