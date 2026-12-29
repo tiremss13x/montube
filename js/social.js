@@ -1,0 +1,107 @@
+// ===== MonTube — Connexion sociale : Google & Facebook =====
+// Le site étant 100 % statique, la connexion sociale est vérifiée côté
+// navigateur via les SDK officiels (Google Identity Services / Facebook JS SDK).
+// Une fois connectés, un compte MonTube est créé/réutilisé dans le localStorage.
+
+// ⚙️ IDENTIFIANTS À REMPLIR PAR LE PROPRIÉTAIRE DU SITE :
+const MONTUBE_GOOGLE_CLIENT_ID = ""; // ex : "1234567890-abc.apps.googleusercontent.com"
+const MONTUBE_FB_APP_ID = "";        // ex : "123456789012345"
+
+// ---------- Utilitaires ----------
+function decodeJwtPayload(token) {
+  try {
+    let s = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const json = decodeURIComponent(atob(s).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+    return JSON.parse(json);
+  } catch { return null; }
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error(" chargement impossible"));
+    document.head.appendChild(s);
+  });
+}
+
+function socialNonConfig(fournisseur) {
+  alert("La connexion " + fournisseur + " arrive très bientôt sur MonTube !\n\n(Son activation nécessite les identifiants officielles du propriétaire du site.)\n\nEn attendant, utilisez la création de compte classique (email + mot de passe).");
+}
+
+// ---------- Connexion / création du compte MonTube via un fournisseur ----------
+function connexionSociale(profil) {
+  // profil : { fournisseur, email, pseudo, avatar }
+  if (!profil || !profil.email) { alert("Connexion échouée."); return; }
+  const email = profil.email.toLowerCase();
+  let list = getUsers();
+  let u = list.find(x => String(x.email).toLowerCase() === email);
+  if (!u) {
+    u = {
+      pseudo: profil.pseudo || email.split("@")[0],
+      email: email,
+      mdp: hashMdp("social-" + profil.fournisseur + "-" + Date.now()),
+      role: "chanteur", type: "amateur",
+      avatar: profil.avatar || "🎧",
+      fournisseur: profil.fournisseur,
+      date: Date.now(),
+    };
+    list.push(u);
+    saveUsers(list);
+  } else if (profil.avatar && !/^https?:/.test(String(u.avatar || ""))) {
+    u = majUser(email, { avatar: profil.avatar });
+  }
+  setSession(email);
+  if (typeof majHeaderAuth === "function") majHeaderAuth();
+  alert("✅ Connecté via " + profil.fournisseur + " — bienvenue, " + u.pseudo + " !");
+  // Redirection vers la page compte (ou retour à l'accueil)
+  setTimeout(() => { location.href = location.pathname.endsWith("/compte.html") ? location.href : "compte.html"; }, 400);
+}
+
+// ---------- GOOGLE ----------
+let _googleTokenClient = null;
+async function connexionGoogle() {
+  if (!MONTUBE_GOOGLE_CLIENT_ID) return socialNonConfig("Google");
+  try {
+    await loadScript("https://accounts.google.com/gsi/client");
+    if (!_googleTokenClient) {
+      _googleTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: MONTUBE_GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        callback: (resp) => {
+          if (!resp || !resp.id_token) return;
+          const p = decodeJwtPayload(resp.id_token);
+          if (!p) return alert("Connexion Google échouée.");
+          connexionSociale({ fournisseur: "Google", email: p.email, pseudo: p.name || p.email.split("@")[0], avatar: p.picture || "" });
+        },
+      });
+    }
+    _googleTokenClient.requestAccessToken();
+  } catch { alert("Impossible de charger Google. Vérifiez votre connexion."); }
+}
+
+// ---------- FACEBOOK ----------
+let _fbPret = false;
+async function connexionFacebook() {
+  if (!MONTUBE_FB_APP_ID) return socialNonConfig("Facebook");
+  try {
+    window.fbAsyncInit = function () {
+      FB.init({ appId: MONTUBE_FB_APP_ID, cookie: true, xfbml: false, version: "v21.0" });
+      _fbPret = true;
+    };
+    await loadScript("https://connect.facebook.net/fr_FR/sdk.js");
+    FB.login(function (resp) {
+      if (!resp || !resp.authResponse) return; // refusé ou fermé
+      FB.api("/me", { fields: "name,email,picture.width(256).height(256)" }, function (me) {
+        if (!me || me.error) return alert("Connexion Facebook échouée.");
+        connexionSociale({
+          fournisseur: "Facebook",
+          email: me.email || ("fb-" + me.id + "@facebook.montube"),
+          pseudo: me.name || "Artiste FB",
+          avatar: me.picture && me.picture.data ? me.picture.data.url : "",
+        });
+      });
+    }, { scope: "public_profile,email" });
+  } catch { alert("Impossible de charger Facebook. Vérifiez votre connexion."); }
+}
