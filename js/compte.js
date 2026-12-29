@@ -133,7 +133,13 @@ function renderCompte() {
 }
 
 function renderBandeau(u) {
-  document.getElementById("pc-avatar").textContent = u.avatar;
+  // L'avatar peut être un emoji OU une URL de photo (connexion Google/Facebook)
+  const zoneAvatar = document.getElementById("pc-avatar");
+  if (/^https?:\/\//i.test(String(u.avatar || ""))) {
+    zoneAvatar.innerHTML = `<img class="avatar-photo" src="${esc(u.avatar)}" alt="Photo de ${esc(u.pseudo)}" referrerpolicy="no-referrer">`;
+  } else {
+    zoneAvatar.textContent = u.avatar;
+  }
   document.getElementById("pc-nom").textContent = u.pseudo;
 
   // Image carrée d'introduction + lien vers la plateforme
@@ -154,7 +160,7 @@ function renderBandeau(u) {
   }
   const badge = u.type === "pro" ? "PRO 🌟" : "AMATEUR 🚀";
   const roleTxt = u.role === "beatmaker" ? "🏆 Beatmaker" : "🎤 Chanteur / Artiste";
-  document.getElementById("pc-meta").innerHTML = `${roleTxt} · <span class="badge badge-${u.type}">${badge}</span> · membre depuis ${new Date(u.creeLe).toLocaleDateString("fr-FR")}`;
+  document.getElementById("pc-meta").innerHTML = `${roleTxt} · <span class="badge badge-${u.type}">${badge}</span> · membre depuis ${new Date(u.creeLe || u.date || Date.now()).toLocaleDateString("fr-FR")}`;
 }
 
 function switchOnglet(onglet) {
