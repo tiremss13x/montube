@@ -36,3 +36,39 @@
 
 /* Petit détail des points bonus sous le score */
 .bonus-pts { color: var(--text-muted, #9aa4b2); font-size: 0.8em; }
+
+/* ===== Avatars photo (connexion Google / Facebook) ===== */
+
+/* Petite photo ronde dans le header (à côté du pseudo) */
+.avatar-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  margin-right: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+/* Photo d'avatar sur la page compte (bandeau du profil) */
+.avatar-photo {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Petites photos dans le classement (podium + tableau) */
+.podium-avatar .avatar-emoji-img,
+.avatar-sm .avatar-emoji-img {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: -0.12em;
+}
+.podium-avatar .avatar-emoji-img { width: 1em; height: 1em; }
