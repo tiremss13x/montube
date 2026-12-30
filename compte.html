@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MonTube — Mon compte</title>
@@ -244,7 +245,6 @@
 
     footer.site-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
   </style>
-<link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 
@@ -272,6 +272,13 @@
         <div class="sub-filtres" style="justify-content:center;">
           <button id="btn-mode-inscription" class="sous-tab active" onclick="modeAuth('inscription')">✨ Inscription</button>
           <button id="btn-mode-connexion" class="sous-tab" onclick="modeAuth('connexion')">🔑 Connexion</button>
+        </div>
+
+        <!-- Connexion rapide avec Google (bouton injecté par auth.js) -->
+        <div class="form-card" style="text-align:center;">
+          <p style="color:var(--txt2);font-size:13px;margin:0 0 8px;">— ou —</p>
+          <div class="google-btn-slot" style="display:flex;justify-content:center;min-height:44px;"></div>
+          <p class="form-erreur" id="google-erreur"></p>
         </div>
 
         <div class="form-card" id="form-inscription">
@@ -366,9 +373,10 @@
     <p>© 2025 MonTube — Tous droits réservés.</p>
   </footer>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="js/donnees.js?v=20260102"></script>
-  <script src="js/auth.js?v=20260102"></script>
-  <script src="js/social.js?v=20260102"></script>
+  <script src="js/auth.js?v=3"></script>
+  <script src="js/social.js?v=3"></script>
   <script src="js/interactions.js?v=20260102"></script>
   <script src="js/compte.js?v=20260102"></script>
   <script>
