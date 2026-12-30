@@ -85,7 +85,6 @@ function inscription() {
   // Validations
   if (pseudo.length < 2) return afficherErreur("insc-erreur", "Le pseudo doit faire au moins 2 caractères.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return afficherErreur("insc-erreur", "Adresse email invalide.");
-  if (typeof estBanni === "function" && estBanni(pseudo, email)) return afficherErreur("insc-erreur", "⛔ Ce pseudo ou cet email est banni du site MonTube.");
   if (getUsers().some(u => u.email === email)) return afficherErreur("insc-erreur", "Un compte existe déjà avec cet email. Connectez-vous !");
   if (mdp.length < 4) return afficherErreur("insc-erreur", "Le mot de passe doit faire au moins 4 caractères.");
   if (mdp !== mdp2) return afficherErreur("insc-erreur", "Les mots de passe ne correspondent pas.");
@@ -113,8 +112,8 @@ function connexion() {
   const email = document.getElementById("conn-email").value.trim().toLowerCase();
   const mdp = document.getElementById("conn-mdp").value;
   const u = getUsers().find(x => x.email === email);
+  if (u && u.mdp === null) return afficherErreur("conn-erreur", "Ce compte utilise la connexion Google — clique sur « Continuer avec Google ».");
   if (!u || u.mdp !== hashMdp(mdp)) return afficherErreur("conn-erreur", "Email ou mot de passe incorrect.");
-  if (typeof estBanni === "function" && estBanni(u.pseudo, email)) { setSession(null); return afficherErreur("conn-erreur", "⛔ Ce compte est banni du site MonTube."); }
   afficherErreur("conn-erreur", "");
   setSession(email);
   majHeaderAuth();
