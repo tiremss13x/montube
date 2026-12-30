@@ -37,7 +37,6 @@
 /* Petit détail des points bonus sous le score */
 .bonus-pts { color: var(--text-muted, #9aa4b2); font-size: 0.8em; }
 
-
 /* ===== Règles de points (page classement) ===== */
 .regles-pts {
   color: #9a9a9a;
