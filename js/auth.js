@@ -97,3 +97,17 @@ function majHeaderAuth() {
   }
 }
 document.addEventListener("DOMContentLoaded", majHeaderAuth);
+// ===== MODÉRATION : liste de comptes bannis (js/banlist.json — remplie via config.Montube) =====
+let BANLIST = [];
+(function chargerBanlist() {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "js/banlist.json?t=" + Date.now(), false);
+    xhr.send();
+    if (xhr.status === 200 || xhr.status === 0) BANLIST = JSON.parse(xhr.responseText) || [];
+  } catch (e) { BANLIST = []; }
+})();
+function estBanni(...champs) {
+  const liste = BANLIST.map(s => String(s).trim().toLowerCase()).filter(Boolean);
+  return champs.some(c => c && liste.includes(String(c).trim().toLowerCase()));
+}
