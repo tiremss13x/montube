@@ -83,6 +83,81 @@ function normaliserYoutube(champ) {
 }
 
 // Affiche le bon bouton dans le header de toutes les pages
+// ===== Connexion Google (OAuth 2.0 — Google Identity Services) =====
+const GOOGLE_CLIENT_ID = "517433985560-u95l198v8q1t9n789l96c32d3n8t8t2f.apps.googleusercontent.com";
+
+// Décode le JWT renvoyé par Google (payload only — la vérification de signature
+// est faite par Google elle-même avant de nous donner le credential).
+function decodeJwtGoogle(jwt) {
+  try {
+    const part = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = decodeURIComponent(escape(atob(part)));
+    return JSON.parse(json);
+  } catch { return null; }
+}
+
+// Appelée par Google GIS après un clic sur « Continuer avec Google »
+function connexionGoogle(credential) {
+  try {
+    const p = decodeJwtGoogle(credential);
+    if (!p || !p.email) throw new Error("credential invalide");
+    const email = String(p.email).toLowerCase();
+    let list = getUsers();
+    let u = list.find(x => String(x.email).toLowerCase() === email);
+    if (!u) {
+      // Nouveau compte lié à Google : pseudo et photo récupérés automatiquement
+      u = {
+        pseudo: p.name || p.given_name || email.split("@")[0],
+        email,
+        mdp: null,                  // compte Google : pas de mot de passe local
+        googleId: p.sub,
+        avatar: p.picture || "🎤",
+        role: "chanteur",
+        type: "amateur",
+        bio: "",
+        genre: "Hip-Hop",
+        genresFavoris: [],
+        creeLe: new Date().toISOString(),
+      };
+      list.push(u);
+      saveUsers(list);
+    } else if (!u.googleId) {
+      // Compte existant : on lie le compte Google (connexion rapide ensuite)
+      majUser(email, { googleId: p.sub, avatar: u.avatar || p.picture || "🎤" });
+    }
+    setSession(email);
+    majHeaderAuth();
+    if (typeof renderCompte === "function") renderCompte();
+    const err = document.getElementById("google-erreur");
+    if (err) err.textContent = "";
+  } catch (e) {
+    const err = document.getElementById("google-erreur");
+    if (err) err.textContent = "Connexion Google impossible. Réessaie ou utilise ton email.";
+    console.error("Google:", e);
+  }
+}
+window.connexionGoogle = connexionGoogle;
+window.handleGoogleCredential = connexionGoogle;
+
+// Initialise le bouton Google dès que le script GSI est chargé (avec retries)
+function initGoogleAuth() {
+  if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(initGoogleAuth, 300); return; }
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: connexionGoogle,
+    auto_select: false,
+    cancel_on_tap_outside: true,
+  });
+  document.querySelectorAll(".google-btn-slot").forEach(el => {
+    el.innerHTML = "";
+    try {
+      google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", width: 300 });
+    } catch (e) { console.error("Google renderButton:", e); }
+  });
+}
+document.addEventListener("DOMContentLoaded", initGoogleAuth);
+
+// Affiche le bon bouton dans le header de toutes les pages
 function majHeaderAuth() {
   const slot = document.getElementById("auth-slot");
   if (!slot) return;
@@ -97,17 +172,3 @@ function majHeaderAuth() {
   }
 }
 document.addEventListener("DOMContentLoaded", majHeaderAuth);
-// ===== MODÉRATION : liste de comptes bannis (js/banlist.json — remplie via config.Montube) =====
-let BANLIST = [];
-(function chargerBanlist() {
-  try {
-    const xhr = new XMLHttpRequest();
-    xhr.open("GET", "js/banlist.json?t=" + Date.now(), false);
-    xhr.send();
-    if (xhr.status === 200 || xhr.status === 0) BANLIST = JSON.parse(xhr.responseText) || [];
-  } catch (e) { BANLIST = []; }
-})();
-function estBanni(...champs) {
-  const liste = BANLIST.map(s => String(s).trim().toLowerCase()).filter(Boolean);
-  return champs.some(c => c && liste.includes(String(c).trim().toLowerCase()));
-}
