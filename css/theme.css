@@ -1,17 +1,17 @@
 /* ===== Theme MonTube - genere par config.Montube - ne pas editer a la main ===== */
 :root{
-  --accent: #8080c0 !important;
-  --primary: #8080c0 !important;
-  --accent2: #ec4899 !important;
-  --accent-dark: #646496 !important;
-  --bg: #0d0714 !important;
-  --bg-card: #1a1128 !important;
-  --bg-2: #1a1128 !important;
-  --panel: #1a1128 !important;
-  --panel-2: #1a1128 !important;
-  --text: #f5edff !important;
-  --text-dim: #a795c2 !important;
-  --muted: #a795c2 !important;
-  --border: #2d2d43 !important;
+  --accent: #ffff80 !important;
+  --primary: #ffff80 !important;
+  --accent2: #a855f7 !important;
+  --accent-dark: #c7c764 !important;
+  --bg: #0a0a0f !important;
+  --bg-card: #14141c !important;
+  --bg-2: #14141c !important;
+  --panel: #14141c !important;
+  --panel-2: #14141c !important;
+  --text: #f2f2f5 !important;
+  --text-dim: #9a9aa8 !important;
+  --muted: #9a9aa8 !important;
+  --border: #59592d !important;
 }
-html, body { font-family: "Times New Roman", system-ui, sans-serif !important; font-size: 18px; }
+html, body { font-family: "Segoe UI", system-ui, sans-serif !important; font-size: 16px; }
