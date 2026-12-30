@@ -84,7 +84,7 @@ function normaliserYoutube(champ) {
 
 // Affiche le bon bouton dans le header de toutes les pages
 // ===== Connexion Google (OAuth 2.0 — Google Identity Services) =====
-const GOOGLE_CLIENT_ID = "8891469236-mgvqs14dk8c340tictj6ciinbmgie7e3.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "8891469236-mgvsq14dk8c340tictj6c1inbmgie7e3.apps.googleusercontent.com";
 
 // Décode le JWT renvoyé par Google (payload only — la vérification de signature
 // est faite par Google elle-même avant de nous donner le credential).
