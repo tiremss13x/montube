@@ -18,8 +18,8 @@
 }
 .like-btn:hover { background: #3a3a3a; transform: scale(1.06); }
 .like-btn.liked {
-  background: #7a1046;
-  border-color: #ff2e63;
+  background: #1d4ed8;
+  border-color: #3b82f6;
   color: #fff;
 }
 .vues-badge {
