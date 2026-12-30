@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live — MonTube</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/live.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">Mon<span>Tube</span></a>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link">Accueil</a>
+        <a href="classement.html" class="nav-link">🏆 Classements</a>
+        <a href="live.html" class="nav-link active nav-live">🔴 Live</a>
+        <span id="auth-slot"></span>
+        <a href="upload.html" class="btn-upload">⬆ Publier</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="live-wrap">
+
+    <!-- ===== Panneau chat ===== -->
+    <section class="live-panel">
+      <h2>💬 Chat en direct</h2>
+      <div class="live-status">
+        <span class="live-dot" id="live-status-dot"></span>
+        <span id="live-status-text">Connexion…</span>
+      </div>
+      <div id="live-chat-messages"></div>
+      <div class="live-chat-row">
+        <input id="live-chat-input" maxlength="500" placeholder="Écris un message… (Entrée pour envoyer)">
+        <button class="live-btn" onclick="sendChat()">Envoyer</button>
+      </div>
+      <p class="live-empty" style="padding:10px 4px 0;text-align:left;">
+        Pseudo utilisé : <input id="live-pseudo" maxlength="30" style="padding:6px 10px;border-radius:6px;border:1px solid #4a1a38;background:rgba(0,0,0,.2);color:inherit;font-size:13px;width:180px;">
+      </p>
+    </section>
+
+    <!-- ===== Panneau lives ===== -->
+    <section class="live-panel">
+      <h2>🔴 Lives en direct</h2>
+      <div id="live-list">
+        <p class="live-empty">Chargement…</p>
+      </div>
+      <div class="live-stage" id="live-stage">
+        <!-- Généré en JS : aperçu webcam / lecteur -->
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="js/donnees.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/live.js"></script>
+</body>
+</html>

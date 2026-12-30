@@ -1,0 +1,179 @@
+/* ===== Page Live MonTube : chat + webcam ===== */
+
+.live-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .live-wrap { grid-template-columns: 1fr; }
+}
+
+.live-panel {
+  background: var(--bg-card, #14141c);
+  border: 1px solid #3a1230;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.live-panel h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Connection status ---- */
+.live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim, #9a9aa8);
+  margin-bottom: 12px;
+}
+.live-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #71717a;
+  flex-shrink: 0;
+}
+.live-dot.on { background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
+.live-dot.off { background: #ef4444; }
+
+/* ---- Chat ---- */
+#live-chat-messages {
+  flex: 1;
+  min-height: 320px;
+  max-height: 420px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0,0,0,.15);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.live-msg {
+  font-size: 14px;
+  line-height: 1.4;
+  word-wrap: break-word;
+}
+.live-msg .who { font-weight: 700; color: var(--accent, #ff2e63); }
+.live-msg .when { color: var(--text-dim, #9a9aa8); font-size: 11px; margin-left: 6px; }
+.live-msg.system { color: var(--text-dim, #9a9aa8); font-style: italic; }
+
+.live-chat-row { display: flex; gap: 8px; }
+.live-chat-row input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #4a1a38;
+  border-radius: 8px;
+  background: var(--bg, #0a0a0f);
+  color: var(--text, #f2f2f5);
+  font-size: 15px;
+}
+.live-chat-row input:focus { outline: 2px solid var(--accent, #ff2e63); }
+
+/* ---- Boutons ---- */
+.live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent, #ff2e63);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter .15s;
+}
+.live-btn:hover { filter: brightness(1.15); }
+.live-btn:disabled { opacity: .5; cursor: not-allowed; }
+.live-btn.danger { background: #b91c1c; }
+.live-btn.ghost {
+  background: transparent;
+  border: 1px solid var(--accent, #ff2e63);
+  color: var(--accent, #ff2e63);
+}
+
+/* ---- Zone webcam ---- */
+.live-stage {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.live-video-box {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16/9;
+}
+.live-video-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.live-video-box .live-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.live-video-box .live-tag .live-dot.on { background: #fff; }
+.live-empty {
+  color: var(--text-dim, #9a9aa8);
+  font-size: 14px;
+  text-align: center;
+  padding: 30px 10px;
+}
+
+/* ---- Liste des lives ---- */
+#live-list { display: flex; flex-direction: column; gap: 8px; }
+.live-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #3a1230;
+  border-radius: 8px;
+  background: rgba(0,0,0,.15);
+}
+.live-item .name { flex: 1; font-weight: 600; font-size: 14px; }
+.live-item .badge-live {
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.nav-live { position: relative; }
+.nav-live::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+}
