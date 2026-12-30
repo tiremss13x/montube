@@ -132,10 +132,35 @@ function connexionGoogle(credential) {
     if (err) err.textContent = "";
   } catch (e) {
     const err = document.getElementById("google-erreur");
-    if (err) err.textContent = "Connexion Google impossible. Réessaie ou utilise ton email.";
+    if (err) err.textContent = "Connexion Google impossible (" + (e && e.message || e) + "). Utilise le lien « Continuer avec Google (sans popup) » ci-dessous.";
     console.error("Google:", e);
   }
 }
+
+// Secours sans popup : redirection OAuth vers Google puis retour sur la page
+function connexionGoogleRedirect() {
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: location.origin + location.pathname,
+    response_type: 'id_token',
+    scope: 'openid email profile',
+    prompt: 'select_account',
+  });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+}
+window.connexionGoogleRedirect = connexionGoogleRedirect;
+
+// Au chargement : si Google nous renvoie un id_token dans l'URL, on connecte
+(function () {
+  if (location.hash.indexOf('id_token=') !== -1) {
+    const t = new URLSearchParams(location.hash.slice(1)).get('id_token');
+    if (t) {
+      history.replaceState(null, '', location.pathname + location.search);
+      // petit délai pour que loginWithGoogle soit dispo
+      setTimeout(function () { connexionGoogle(t); }, 300);
+    }
+  }
+})();
 window.connexionGoogle = connexionGoogle;
 window.handleGoogleCredential = connexionGoogle;
 
@@ -153,6 +178,13 @@ function initGoogleAuth() {
     try {
       google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", width: 300 });
     } catch (e) { console.error("Google renderButton:", e); }
+    // Lien de secours sans popup (toujours visible)
+    const lien = document.createElement("a");
+    lien.href = "#";
+    lien.textContent = "Continuer avec Google (sans popup)";
+    lien.style.cssText = "display:inline-block;margin-top:10px;color:#8ab4f8;font-size:14px;text-decoration:underline;cursor:pointer;";
+    lien.onclick = function (e) { e.preventDefault(); connexionGoogleRedirect(); };
+    el.appendChild(lien);
   });
 }
 document.addEventListener("DOMContentLoaded", initGoogleAuth);
