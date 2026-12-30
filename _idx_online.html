@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MonTube — Musique pros & amateurs</title>
+  <style>
+    :root {
+      --primary: #00c2ff;
+      --primary-dark: #0090c8;
+      --bg: #0a1628;
+      --bg-2: #0d2240;
+      --panel: #122a4d;
+      --panel-2: #0e2038;
+      --border: rgba(0, 194, 255, 0.25);
+      --text: #e8f1fa;
+      --muted: #93a9c4;
+      --accent: #00c2ff;
+      --gold: #ffd600;
+      --danger: #e63946;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ===== Header ===== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(13, 34, 64, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-size: 1.55em;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+    }
+    .logo span { color: var(--primary); }
+    .logo:hover { text-decoration: none; text-shadow: 0 0 18px rgba(0,194,255,.55); }
+    .search-bar {
+      flex: 1;
+      display: flex;
+      min-width: 220px;
+      max-width: 480px;
+      margin-left: auto;
+    }
+    .search-bar input {
+      flex: 1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-right: none;
+      border-radius: 10px 0 0 10px;
+      padding: 9px 14px;
+      color: var(--text);
+      font-size: 0.95em;
+      outline: none;
+    }
+    .search-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,194,255,.15); }
+    .search-bar button {
+      background: var(--primary);
+      border: none;
+      border-radius: 0 10px 10px 0;
+      padding: 0 16px;
+      font-size: 1em;
+      cursor: pointer;
+      color: #04121f;
+      transition: filter .15s;
+    }
+    .search-bar button:hover { filter: brightness(1.15); }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.95em;
+      padding: 8px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .nav-link:hover { color: var(--text); background: rgba(0,194,255,.1); text-decoration: none; }
+    .nav-link.active { color: var(--primary); }
+    .btn-upload {
+      display: inline-block;
+      background: var(--primary);
+      color: #04121f;
+      font-weight: 800;
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,194,255,.3);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-upload:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(0,194,255,.5);
+      filter: brightness(1.1);
+    }
+    .avatar-mini { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+    .btn-compte { background: var(--primary); color: #04121f; }
+
+    /* ===== Hero ===== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      padding: 56px 20px 44px;
+      background:
+        radial-gradient(ellipse 60% 90% at 50% -20%, rgba(0,194,255,.22), transparent 70%),
+        linear-gradient(180deg, var(--bg-2), var(--bg));
+      border-bottom: 1px solid var(--border);
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6em, 4vw, 2.6em);
+      font-weight: 800;
+      color: #fff;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(90deg, var(--primary), #7ee8ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p { margin: 0; color: var(--muted); font-size: 1.1em; }
+    /* Petit égaliseur animé décoratif */
+    .hero-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 26px;
+      margin-top: 22px;
+    }
+    .hero-eq span {
+      width: 6px;
+      border-radius: 3px;
+      background: var(--primary);
+      animation: eq 1s ease-in-out infinite;
+      box-shadow: 0 0 10px rgba(0,194,255,.5);
+    }
+    .hero-eq span:nth-child(1) { animation-delay: 0s;   height: 40%; }
+    .hero-eq span:nth-child(2) { animation-delay: .15s; height: 90%; }
+    .hero-eq span:nth-child(3) { animation-delay: .3s;  height: 60%; }
+    .hero-eq span:nth-child(4) { animation-delay: .45s; height: 100%; }
+    .hero-eq span:nth-child(5) { animation-delay: .6s;  height: 50%; }
+    .hero-eq span:nth-child(6) { animation-delay: .3s;  height: 80%; }
+    .hero-eq span:nth-child(7) { animation-delay: .15s; height: 35%; }
+    @keyframes eq {
+      0%, 100% { transform: scaleY(.4); }
+      50% { transform: scaleY(1); }
+    }
+
+    /* ===== Barre de genres ===== */
+    .categories-bar {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 16px 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .categories-bar::-webkit-scrollbar { height: 6px; }
+    .categories-bar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .cat {
+      flex: 0 0 auto;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92em;
+      transition: all .15s;
+    }
+    .cat:hover { color: var(--text); border-color: var(--primary); text-decoration: none; }
+    .cat.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #04121f;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(0,194,255,.35);
+    }
+
+    /* ===== Contenus ===== */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 8px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--primary);
+      font-size: 1.3em;
+      font-weight: 800;
+      margin: 10px 0 18px;
+    }
+    .see-all {
+      margin-left: auto;
+      font-size: 0.72em;
+      font-weight: 700;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .see-all:hover { color: var(--primary); border-color: var(--primary); text-decoration: none; }
+
+    /* ===== Grille de cartes morceaux ===== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 18px;
+    }
+    .grid > p { color: var(--muted); text-align: center; padding: 40px 0; }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform .18s, box-shadow .18s, border-color .18s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border);
+      box-shadow: var(--shadow), 0 0 24px rgba(0,194,255,.12);
+    }
+    .thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #10345e, #0c1f3d 60%, #0a2a4a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 55%, rgba(0,194,255,.16), transparent 60%);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .thumb:hover::after { opacity: 1; }
+    .play {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(0, 194, 255, 0.15);
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2em;
+      padding-left: 4px;
+      transition: all .2s;
+      z-index: 1;
+    }
+    .thumb:hover .play {
+      background: var(--primary);
+      color: #04121f;
+      box-shadow: 0 0 26px rgba(0,194,255,.6);
+    }
+    .badge-hd {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-size: 0.68em;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 1px;
+    }
+    .duration {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0,0,0,.65);
+      color: #fff;
+      font-size: 0.78em;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .card-info { padding: 12px 14px 14px; }
+    .card-title {
+      font-weight: 700;
+      color: #fff;
+      font-size: 1em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-meta {
+      color: var(--muted);
+      font-size: 0.84em;
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* ===== Barre 👍 / 👁 ===== */
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .like-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.86em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .like-btn:hover { border-color: var(--primary); color: var(--text); }
+    .like-btn.liked {
+      background: rgba(0, 194, 255, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .vues-badge {
+      color: var(--muted);
+      font-size: 0.82em;
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,.06);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* ===== Cartes artistes (Top de la semaine) ===== */
+    .grid-artists { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    .artist-card { display: flex; align-items: stretch; }
+    .artist-card .card-info { flex: 1; align-self: center; }
+    .artist-thumb {
+      position: relative;
+      flex: 0 0 auto;
+      width: 96px;
+      min-height: 96px;
+      background: linear-gradient(135deg, #10345e, #0c1f3d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .artist-emoji { font-size: 2.2em; filter: drop-shadow(0 0 10px rgba(0,194,255,.35)); }
+    .avatar-emoji-img { width: 1em; height: 1em; border-radius: 50%; object-fit: cover; vertical-align: -0.12em; }
+    .artist-thumb .avatar-emoji-img { width: 56px; height: 56px; }
+    .rank-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(0,0,0,.6);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 0.72em;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-role {
+      background: rgba(0,194,255,.12);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 0.78em;
+      font-weight: 800;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .badge {
+      font-size: 0.72em;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+    .badge-pro {
+      background: linear-gradient(90deg, #ffd600, #ffab00);
+      color: #111;
+    }
+    .badge-amateur {
+      background: rgba(255,255,255,.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.35);
+    }
+
+    /* ===== Titres uploadés ===== */
+    .form-card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .form-card:hover { border-color: var(--border); box-shadow: var(--shadow); }
+    .upload-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .upload-emoji {
+      font-size: 1.8em;
+      width: 52px;
+      height: 52px;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .note { color: var(--muted); padding: 18px 4px; }
+    audio { width: 100%; border-radius: 10px; }
+
+    /* ===== Toast ===== */
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 80px);
+      background: var(--panel-2);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 999px;
+      box-shadow: var(--shadow), 0 0 24px rgba(0,194,255,.25);
+      opacity: 0;
+      transition: transform .25s, opacity .25s;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast-msg.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* ===== Footer ===== */
+    .footer {
+      margin-top: 40px;
+      background: var(--bg-2);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 26px 20px;
+      color: var(--muted);
+      font-size: 0.9em;
+    }
+    .footer a { color: var(--muted); }
+    .footer a:hover { color: var(--primary); }
+    .footer p { margin: 6px 0; }
+
+    @media (max-width: 640px) {
+      .search-bar { order: 3; max-width: none; width: 100%; }
+      .header-nav { margin-left: auto; }
+      .container { padding: 18px 14px 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">Mon<span>Tube</span></a>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Rechercher un titre ou un artiste...">
+        <button onclick="search()" aria-label="Rechercher">🔍</button>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-link active">Accueil</a>
+        <a href="feed.html" class="nav-link">📱 Feed</a>
+        <a href="classement.html" class="nav-link">🏆 Classements</a>
+        <span id="auth-slot"></span>
+        <a href="upload.html" class="btn-upload">⬆ Publier</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>Découvrez la musique, <span class="accent">pros &amp; amateurs</span></h1>
+    <p>Le classement qui révèle les talents de demain.</p>
+    <div class="hero-eq" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </section>
+
+  <!-- Barre de genres -->
+  <div class="categories-bar" id="genres-bar">
+    <a href="#" class="cat active">Tous</a>
+    <a href="#" class="cat">Pop</a>
+    <a href="#" class="cat">Rock</a>
+    <a href="#" class="cat">Électro</a>
+    <a href="#" class="cat">Hip-Hop</a>
+    <a href="#" class="cat">R&amp;B</a>
+    <a href="#" class="cat">Folk</a>
+    <a href="#" class="cat">Trap</a>
+    <a href="#" class="cat">Acoustique</a>
+    <a href="#" class="cat">Drill</a>
+    <a href="#" class="cat">Rap</a>
+    <a href="#" class="cat">Reggae</a>
+    <a href="#" class="cat">Ragga</a>
+    <a href="#" class="cat">Dub</a>
+    <a href="#" class="cat">Dubstep</a>
+  </div>
+
+  <!-- Contenu : derniers morceaux -->
+  <main class="container">
+    <h2 class="section-title">🎵 Derniers morceaux</h2>
+    <div class="grid" id="music-grid">
+      <!-- Généré en JS -->
+    </div>
+  </main>
+
+  <!-- Titres uploadés par la communauté -->
+  <main class="container">
+    <h2 class="section-title">
+      🚀 Titres publiés par la communauté
+      <a href="upload.html" class="see-all">Publier mon titre →</a>
+    </h2>
+    <div id="uploads-accueil"></div>
+  </main>
+
+  <!-- Top 5 artistes (aperçu) -->
+  <main class="container">
+    <h2 class="section-title">
+      🔥 Top de la semaine — Beatmakers &amp; Chanteurs
+      <a href="classement.html" class="see-all">Voir le classement complet →</a>
+    </h2>
+    <div class="grid grid-artists" id="top-artists">
+      <!-- Généré en JS -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© 2025 MonTube — Tous droits réservés.</p>
+    <p>
+      <a href="#">Conditions d'utilisation</a> ·
+      <a href="#">Confidentialité</a> ·
+      <a href="#">Signalement (DMCA)</a> ·
+      <a href="#">Mentions légales</a>
+    </p>
+  </footer>
+
+  <!-- Filet de sécurité : esc() est défini dans compte.js (non chargé ici) -->
+  <script>
+    if (typeof window.esc !== "function") {
+      window.esc = function (s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      };
+    }
+  </script>
+  <script src="js/donnees.js?v=20260102"></script>
+  <script src="js/auth.js?v=3"></script>
+  <script src="js/interactions.js?v=20260102"></script>
+  <script src="js/biblio.js?v=20260102"></script>
+  <script src="js/app.js?v=20260102"></script>
+</body>
+</html>

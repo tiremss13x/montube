@@ -651,3 +651,17 @@ body {
   text-decoration: none;
 }
 .yt-recherche-btn:hover { filter: brightness(1.15); }
+
+
+/* Point rouge Live dans la nav */
+.nav-live { position: relative; }
+.nav-live::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+}
