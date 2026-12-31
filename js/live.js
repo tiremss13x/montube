@@ -49,6 +49,7 @@ const BROKERS = [
 let mqttClient = null;
 let brokerIndex = 0;
 let mqttOk = false;
+let mqttConnecting = false;
 
 // Présence des lives
 const presence = new Map(); // bid -> {pseudo, ts, topic}
@@ -70,11 +71,14 @@ function setStatus(state, text) {
 }
 
 function connectMqtt() {
+  // Idempotent : live.js et voip.js peuvent appeler cette fonction au chargement
+  if (mqttClient || mqttConnecting) return;
   if (brokerIndex >= BROKERS.length) {
     setStatus("off", "⚠️ Impossible de joindre le serveur de chat (réseau bloqué ?)");
     return;
   }
   const b = BROKERS[brokerIndex];
+  mqttConnecting = true;
   setStatus("", "Connexion au serveur de chat (" + b.name + ")…");
 
   const client = mqtt.connect(b.url, {
@@ -88,6 +92,7 @@ function connectMqtt() {
 
   client.on("connect", () => {
     mqttOk = true;
+    mqttConnecting = false;
     mqttClient = client;
     setStatus("on", "🟢 Connecté — le chat est en ligne");
     systemMsg("Bienvenue " + monPseudo() + " ! Tu peux discuter et regarder/démarrer un live.");
@@ -109,6 +114,7 @@ function connectMqtt() {
       if (!mqttOk && mqttClient === client) {
         try { client.end(true); } catch {}
         mqttClient = null;
+        mqttConnecting = false;
         brokerIndex++;
         connectMqtt();
       }
@@ -118,6 +124,14 @@ function connectMqtt() {
 
 // ---------- Messages MQTT ----------
 function onMqttMessage(topic, data) {
+  // VoIP (calls + présence) -> géré par voip.js
+  if (typeof voipOnMqttMessage === "function") {
+    const t = String(topic);
+    if (t.startsWith(NS + "/calls/") || t.startsWith(NS + "/voip/") || t.startsWith(NS + "/group/")) {
+      try { voipOnMqttMessage(t, data); } catch (e) { console.error("voip", e); }
+      return;
+    }
+  }
   // Chat
   if (topic === NS + "/chat/general") {
     if (data && data.type === "msg") renderChatMsg(data);
