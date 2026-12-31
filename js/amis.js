@@ -2,9 +2,10 @@
 //  js/amis.js — Système d'amis MonTube (demandes, DM privés, présence)
 //
 //  Tout passe par le même broker MQTT公共 que le live :
-//    montube-live-2026/friends/req/<pseudo>     demande envoyée (retained)
-//    montube-live-2026/friends/dm/<pseudo>      message privé (retained)
-//    montube-live-2026/friends/pres/<pseudo>    battement de présence (retained)
+//    montube-live-2026/friends/req/<dest>/<src>  demande d'ami (retained, topic par paire)
+//    montube-live-2026/friends/acc/<dest>/<src>  réponse à une demande (retained, topic par paire)
+//    montube-live-2026/friends/dm/<pseudo>       message privé (non retained)
+//    montube-live-2026/friends/pres/<pseudo>     battement de présence (retained)
 //
 //  Stockage local : montube_amis (liste), montube_amis_att (reçues),
 //                   montube_amis_env (envoyées), montube_pres_cache
@@ -59,6 +60,7 @@
 
   // ---------- MQTT ----------
   function publier(topic, payload, retain) {
+    console.log("[AMIS] publier", NS + "/" + topic, "| connecté:", !!(mqttClient && mqttClient.connected));
     if (!mqttClient || !mqttClient.connected) return false;
     try {
       mqttClient.publish(NS + "/" + topic, JSON.stringify(payload), { qos: 0, retain: !!retain });
@@ -67,6 +69,7 @@
   }
 
   function demarrerMQTT() {
+    console.log("[AMIS] demarrerMQTT — pseudo:", moi(), "| lib mqtt chargée:", typeof mqtt !== "undefined");
     if (mqttClient) return;
     if (typeof mqtt === "undefined") {
       // La bibliothèque MQTT n'est pas encore chargée : on réessaie plus tard
@@ -81,57 +84,80 @@
     } catch { mqttClient = null; return; }
 
     mqttClient.on("connect", () => {
-      // S'abonner à ma boîte de réception + présence de mes amis
-      mqttClient.subscribe(NS + "/friends/req/" + lower(moi()), { qos: 0 });
-      mqttClient.subscribe(NS + "/friends/acc/" + lower(moi()), { qos: 0 });
+      console.log("✅ Client MQTT connecté au broker! clientId:", mqttClient.options.clientId, "| m'abonne à:", NS + "/friends/req/" + lower(moi()) + "/+");
+      // Wildcard : tous les expéditeurs possibles vers moi
+      mqttClient.subscribe(NS + "/friends/req/" + lower(moi()) + "/+", { qos: 0 });
+      mqttClient.subscribe(NS + "/friends/acc/" + lower(moi()) + "/+", { qos: 0 });
       API.liste().forEach(a => mqttClient.subscribe(NS + "/friends/pres/" + lower(a.pseudo), { qos: 0 }));
       notifier();
     });
     mqttClient.on("message", onMessage);
-    mqttClient.on("error", () => {});
+    mqttClient.on("error", (e) => { console.error("[AMIS] erreur MQTT:", e && e.message ? e.message : e); });
+    mqttClient.on("close", () => { console.warn("[AMIS] MQTT déconnecté"); });
+    mqttClient.on("offline", () => { console.warn("[AMIS] MQTT hors ligne"); });
   }
 
   function onMessage(topic, payloadBuf) {
+    console.log("[AMIS] message reçu:", topic);
     let payload = {};
     try { payload = JSON.parse(payloadBuf.toString()); } catch { return; }
 
-    if (topic === NS + "/friends/req/" + lower(moi())) {
-      // Demande d'ami entrante
-      if (payload && payload.pseudo) {
-        if (payload.annule || payload.refuse || API.estAmi(payload.pseudo)) {
-          // Demande annulée/refusée ou déjà amie : on vide le retained du broker
-          publier("friends/req/" + lower(moi()), {}, true);
+    if (topic.indexOf(NS + "/friends/req/" + lower(moi()) + "/") === 0) {
+      // Demande d'ami entrante — topic par paire : .../req/<moi>/<expediteur>
+      const expediteur = String((payload && payload.pseudo) ? payload.pseudo : topic.split("/").pop()).trim();
+      if (!expediteur) return;
+      if (payload && (payload.annule || payload.refuse)) {
+        // L'expéditeur a annulé : on retire l'entrée locale et on vide le retained
+        const rec = load(RECUES_KEY);
+        delete rec[lower(expediteur)]; save(RECUES_KEY, rec);
+        publier("friends/req/" + lower(moi()) + "/" + lower(expediteur), {}, true);
+        toast(payload.refuse ? "😕 " + expediteur + " a refusé ta demande." : "👥 " + expediteur + " a annulé sa demande.");
+        notifier();
+        return;
+      }
+      if (API.estAmi(expediteur)) {
+        // Déjà ami : on vide le retained du broker
+        publier("friends/req/" + lower(moi()) + "/" + lower(expediteur), {}, true);
+        return;
+      }
+      const rec = load(RECUES_KEY);
+      rec[lower(expediteur)] = { pseudo: expediteur, t: Date.now() };
+      save(RECUES_KEY, rec);
+      toast("👥 " + expediteur + " veut être ton ami", "accepter", expediteur);
+      notifier();
+      return;
+    }
+
+    if (topic.indexOf(NS + "/friends/acc/" + lower(moi()) + "/") === 0) {
+      // Réponse à ma demande d'ami (acceptation ou refus) — topic par paire : .../acc/<moi>/<repondant>
+      const p = String((payload && payload.from) ? payload.from : topic.split("/").pop()).trim();
+      if (p) {
+        if (payload.refuse) {
+          // Ma demande a été refusée : on retire l'entrée « envoyée »
+          const env = load(ENVOY_KEY);
+          delete env[lower(p)]; save(ENVOY_KEY, env);
+          toast("😕 " + p + " a refusé ta demande d'ami.");
+          notifier();
           return;
         }
-        const rec = load(RECUES_KEY);
-        rec[lower(payload.pseudo)] = { pseudo: String(payload.pseudo), t: Date.now() };
-        save(RECUES_KEY, rec);
-        toast("👥 " + payload.pseudo + " veut être ton ami", "ajouter", payload.pseudo);
+        // Acceptation : on ajoute l'ami et on retire la demande envoyée
+        const amis = load(AMIS_KEY);
+        if (!amis[lower(p)]) {
+          amis[lower(p)] = { pseudo: p, t: Date.now() };
+          save(AMIS_KEY, amis);
+        }
+        const env = load(ENVOY_KEY);
+        delete env[lower(p)]; save(ENVOY_KEY, env);
+        toast("🎉 " + p + " a accepté ta demande d'ami !", "ouvrirDM", p);
         notifier();
       }
       return;
     }
 
-    if (topic === NS + "/friends/acc/" + lower(moi())) {
-      // Quelqu'un a accepté ma demande d'ami
-      if (payload && payload.from && String(payload.from).trim()) {
-        const p = String(payload.from).trim();
-        const amis = load(AMIS_KEY);
-        if (!amis[lower(p)]) {
-          amis[lower(p)] = { pseudo: p, t: Date.now() };
-          save(AMIS_KEY, amis);
-          toast("🎉 " + p + " a accepté ta demande d'ami !", "ouvrirDM", p);
-          notifier();
-        }
-        publier("friends/acc/" + lower(moi()), {}, true); // vider le retained de ma boîte
-      }
-      return;
-    }
-
     if (topic.indexOf(NS + "/friends/dm/") === 0) {
-      // Message privé entrant
-      const parts = topic.split("/");
-      const dePseudo = parts[parts.length - 1];
+      // Message privé entrant — la conversation est celle de l'EXPÉDITEUR (payload.pseudo),
+      // pas celle du destinataire (dernier segment du topic).
+      const dePseudo = (payload && payload.pseudo) ? String(payload.pseudo).trim() : topic.split("/").pop();
       if (payload && payload.texte) ajouterDMLocale(dePseudo, payload.texte, false);
       if (conversationActive && lower(dePseudo) === conversationActive) renduZoneDM();
       else toast("💬 " + (payload && payload.pseudo ? payload.pseudo : "?") + " t'a envoyé un message privé", "ouvrirDM", dePseudo);
@@ -188,14 +214,14 @@
         delete envoyees[lp]; save(ENVOY_KEY, envoyees);
         delete recues[lp]; save(RECUES_KEY, recues);
         amis[lp] = { pseudo: pseudo, t: Date.now() }; save(AMIS_KEY, amis);
-        publier("friends/req/" + lp, {}, true);
-        publier("friends/acc/" + lp, { from: moi(), t: Date.now() }, true);
+        publier("friends/req/" + lp + "/" + lower(moi()), {}, true); // vide sa demande reçue de lp
+        publier("friends/acc/" + lp + "/" + lower(moi()), { pseudo: moi(), from: moi(), t: Date.now() }, true);
         notifier();
         return { ok: true, msg: "Amis mutuels ! 🎉" };
       }
       envoyees[lp] = { pseudo: pseudo, t: Date.now() }; save(ENVOY_KEY, envoyees);
-      // La demande reste sur le broker (retained) jusqu'à ce qu'on l'annule
-      publier("friends/req/" + lp, { from: moi(), t: Date.now() }, true);
+      // La demande reste sur le broker (retained, topic par paire) jusqu'à ce qu'on l'annule
+      publier("friends/req/" + lp + "/" + lower(moi()), { pseudo: moi(), from: moi(), t: Date.now() }, true);
       notifier();
       return { ok: true, msg: "Demande envoyée à " + pseudo + " !" };
     },
@@ -209,9 +235,9 @@
       delete recues[lp]; save(RECUES_KEY, recues);
       const amis = load(AMIS_KEY);
       amis[lp] = { pseudo: pseudo, t: Date.now() }; save(AMIS_KEY, amis);
-      // Vider ma boîte de demandes et prévenir l'autre que c'est accepté
-      publier("friends/req/" + lower(moi()), {}, true);
-      publier("friends/acc/" + lp, { from: moi(), t: Date.now() }, true);
+      // Vider le retained de sa demande (topic req/<moi>/lp) et prévenir l'autre que c'est accepté
+      publier("friends/req/" + lower(moi()) + "/" + lp, {}, true);
+      publier("friends/acc/" + lp + "/" + lower(moi()), { pseudo: moi(), from: moi(), t: Date.now() }, true);
       if (mqttClient) { try { mqttClient.subscribe(NS + "/friends/pres/" + lp, { qos: 0 }); } catch {} }
       notifier();
       return { ok: true, msg: pseudo + " est maintenant ton ami !" };
@@ -224,8 +250,10 @@
       const lp = lower(pseudo);
       const recues = load(RECUES_KEY);
       delete recues[lp]; save(RECUES_KEY, recues);
-      // On vide le retained du broker pour effacer la demande côté destinataire
-      publier("friends/req/" + lp, {}, true);
+      // Vider le retained de sa demande (topic req/<moi>/lp)
+      publier("friends/req/" + lower(moi()) + "/" + lp, {}, true);
+      // Prévenir l'expéditeur que sa demande a été refusée (retained, donc il le verra à sa connexion)
+      publier("friends/acc/" + lp + "/" + lower(moi()), { pseudo: moi(), from: moi(), refuse: true, t: Date.now() }, true);
       notifier();
       return { ok: true, msg: "Demande refusée." };
     },
@@ -455,8 +483,8 @@
     cont.querySelectorAll("[data-amis-annuler]").forEach(b => b.onclick = () => {
       const env = load(ENVOY_KEY);
       delete env[lower(b.dataset.amisAnnuler)]; save(ENVOY_KEY, env);
-      // On vide le message retained du broker pour que la demande ne soit plus reçue
-      publier("friends/req/" + lower(b.dataset.amisAnnuler), {}, true);
+      // Signal d'annulation retained : le destinataire vire l'entrée de sa boîte
+      publier("friends/req/" + lower(b.dataset.amisAnnuler) + "/" + lower(moi()), { pseudo: moi(), annule: true, t: Date.now() }, true);
       notifier(); renderVueCompte();
     });
     const btn = cont.querySelector("[data-amis-demander]");
