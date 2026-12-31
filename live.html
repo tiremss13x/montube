@@ -46,6 +46,23 @@
       </p>
     </section>
 
+    <!-- ===== Panneau Amis ===== -->
+    <section class="live-panel">
+      <h2>👥 Mes amis</h2>
+      <div id="amis-live-chips" class="amis-chips"></div>
+      <div class="amis-dm-zone" id="amis-dm-zone" style="display:none;">
+        <div class="amis-dm-head">
+          <span>💬 Discussion privée avec <b id="amis-dm-nom">—</b></span>
+          <button class="sous-tab" id="amis-dm-fermer">✕ Fermer</button>
+        </div>
+        <div class="amis-dm-messages" id="amis-dm-messages"></div>
+        <div class="live-chat-row">
+          <input id="amis-dm-input" maxlength="500" placeholder="Message privé… (Entrée pour envoyer)">
+          <button class="live-btn" id="amis-dm-envoyer">Envoyer</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== Panneau VoIP ===== -->
     <section class="live-panel">
       <h2>📞 Appels audio/vidéo</h2>
@@ -76,5 +93,6 @@
   <script src="js/auth.js"></script>
   <script src="js/live.js"></script>
   <script src="js/voip.js"></script>
+  <script src="js/amis.js?v=1"></script>
 </body>
 </html>

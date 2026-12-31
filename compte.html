@@ -354,6 +354,7 @@
         <button class="sous-tab active" data-onglet="profil" onclick="switchOnglet('profil')">👤 Mon profil</button>
         <button class="sous-tab" data-onglet="options" onclick="switchOnglet('options')">⚙️ Options</button>
         <button class="sous-tab" data-onglet="preferences" onclick="switchOnglet('preferences')">🎛️ Préférences</button>
+        <button class="sous-tab" data-onglet="amis" onclick="switchOnglet('amis')">👥 Amis</button>
         <button class="sous-tab sous-tab-feed" data-onglet="feed" onclick="switchOnglet('feed')">📱 Feed</button>
       </div>
 
@@ -380,12 +381,21 @@
   <script src="js/social.js?v=3"></script>
   <script src="js/interactions.js?v=20260102"></script>
   <script src="js/compte.js?v=20260102"></script>
+  <script src="js/amis.js?v=1"></script>
   <script>
     // ===== Patch : onglet "Feed" intégré (sans toucher à compte.js) =====
     (function () {
       const _renderOnglet = window.renderOnglet;
 
       window.renderOnglet = function (u) {
+        if (ongletActif === "amis") {
+          // Onglet Amis : géré par amis.js
+          document.body.classList.remove("feed-mode");
+          document.getElementById("feed-integre").style.display = "none";
+          document.getElementById("onglet-contenu").style.display = "";
+          try { window.Amis.renderVueCompte(); } catch {}
+          return;
+        }
         if (ongletActif === "feed") {
           // Mode plein écran : on masque tout, on affiche l'iframe du feed
           document.body.classList.add("feed-mode");
