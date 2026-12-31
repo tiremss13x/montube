@@ -68,7 +68,11 @@
 
   function demarrerMQTT() {
     if (mqttClient) return;
-    if (typeof mqtt === "undefined") return; // pas de client MQTT dispo
+    if (typeof mqtt === "undefined") {
+      // La bibliothèque MQTT n'est pas encore chargée : on réessaie plus tard
+      setTimeout(demarrerMQTT, 2000);
+      return;
+    }
     try {
       mqttClient = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
         clientId: "amit" + Math.random().toString(16).slice(2, 10),
@@ -220,7 +224,8 @@
       const lp = lower(pseudo);
       const recues = load(RECUES_KEY);
       delete recues[lp]; save(RECUES_KEY, recues);
-      publier("friends/req/" + lp, { from: moi(), refuse: true, t: Date.now() }, false);
+      // On vide le retained du broker pour effacer la demande côté destinataire
+      publier("friends/req/" + lp, {}, true);
       notifier();
       return { ok: true, msg: "Demande refusée." };
     },
@@ -450,7 +455,8 @@
     cont.querySelectorAll("[data-amis-annuler]").forEach(b => b.onclick = () => {
       const env = load(ENVOY_KEY);
       delete env[lower(b.dataset.amisAnnuler)]; save(ENVOY_KEY, env);
-      publier("friends/req/" + lower(b.dataset.amisAnnuler), { from: moi(), annule: true, t: Date.now() }, false);
+      // On vide le message retained du broker pour que la demande ne soit plus reçue
+      publier("friends/req/" + lower(b.dataset.amisAnnuler), {}, true);
       notifier(); renderVueCompte();
     });
     const btn = cont.querySelector("[data-amis-demander]");
