@@ -1,0 +1,99 @@
+/* ===== VoIP MonTube : panneau d'appels + modale ===== */
+
+/* Colonne empilée (chat + VoIP) dans la grille .live-wrap */
+.live-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* ---- Liste des utilisateurs en ligne ---- */
+.voip-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #3a1230;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: rgba(0, 0, 0, .15);
+}
+.voip-user .name {
+  flex: 1;
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-btn.small { padding: 6px 10px; font-size: 13px; }
+.live-btn.ok { background: #16a34a; }
+.live-btn.danger { background: #dc2626; }
+
+/* ---- Modale d'appel ---- */
+.voip-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.voip-modal {
+  background: var(--bg-card, #14141c);
+  border: 1px solid #3a1230;
+  border-radius: 14px;
+  padding: 18px;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .6);
+}
+.voip-head {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voip-head #voip-timer { color: var(--text-dim, #9a9aa8); font-weight: 400; }
+.voip-videos {
+  position: relative;
+  background: #000;
+  border-radius: 10px;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#voip-remote {
+  width: 100%;
+  max-height: 340px;
+  background: #000;
+  display: block;
+}
+#voip-local {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30%;
+  max-width: 150px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, .25);
+  transform: scaleX(-1); /* miroir, comme une webcam naturelle */
+  background: #000;
+}
+.voip-audio-only { font-size: 64px; padding: 48px 0; }
+.voip-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.voip-ctrl { min-width: 64px; justify-content: center; }
