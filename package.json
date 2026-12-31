@@ -1,0 +1,14 @@
+{
+  "name": "montube",
+  "version": "1.0.0",
+  "description": "MonTube — site de musique (HTML/CSS/JS statique + serveur Node de dev)",
+  "private": true,
+  "main": "serveur.js",
+  "scripts": {
+    "start": "node serveur.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}
