@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/live.css">
+  <link rel="stylesheet" href="css/voip.css">
 </head>
 <body>
 
@@ -25,6 +26,9 @@
 
   <main class="live-wrap">
 
+    <!-- ===== Colonne : chat + VoIP ===== -->
+    <div class="live-col">
+
     <!-- ===== Panneau chat ===== -->
     <section class="live-panel">
       <h2>💬 Chat en direct</h2>
@@ -41,6 +45,18 @@
         Pseudo utilisé : <input id="live-pseudo" maxlength="30" style="padding:6px 10px;border-radius:6px;border:1px solid #4a1a38;background:rgba(0,0,0,.2);color:inherit;font-size:13px;width:180px;">
       </p>
     </section>
+
+    <!-- ===== Panneau VoIP ===== -->
+    <section class="live-panel">
+      <h2>📞 Appels audio/vidéo</h2>
+      <div class="live-status">
+        <span class="live-dot" id="voip-status-dot"></span>
+        <span id="voip-status-text">VoIP en attente…</span>
+      </div>
+      <div id="voip-users"></div>
+    </section>
+
+    </div><!-- /.live-col -->
 
     <!-- ===== Panneau lives ===== -->
     <section class="live-panel">
@@ -59,5 +75,6 @@
   <script src="js/donnees.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/live.js"></script>
+  <script src="js/voip.js"></script>
 </body>
 </html>
