@@ -24,6 +24,9 @@ const voipPeers = new Map(); // id -> {pseudo, ts}
 
 let voipCall = null;          // {peerId, peerPseudo, video, callId, phase}
 let voipLocalStream = null;
+let voipRemoteStream = null;  // flux distant conservé même si l'overlay est reconstruit
+let voipPendingIce = [];      // candidats ICE reçus avant la description distante
+let voipRemoteReady = false;  // description distante posée ?
 let voipPC = null;
 let voipSeconds = 0;
 let voipClock = null;
@@ -300,7 +303,13 @@ async function voipGroupOnSignal(data) {
       try { await pc.setRemoteDescription(data.sdp); } catch (e) {}
     } else if (data.type === "ice") {
       const pc = voipGroupGetPC(peerId);
-      try { await pc.addIceCandidate(data.candidate); } catch (e) {}
+      if (!pc.remoteDescription) {
+        // candidat reçu avant la description distante : on le met en file
+        let q = voipGroupPendingIce.get(peerId); if (!q) { q = []; voipGroupPendingIce.set(peerId, q); }
+        q.push(data.candidate);
+      } else {
+        try { const p = pc.addIceCandidate(data.candidate); if (p && p.catch) p.catch(() => {}); } catch (e) { console.warn("[VoIP] ICE groupe ignorée", e); }
+      }
     } else if (data.type === "group-bye") {
       voipGroupDropPeer(peerId);
       systemMsg("👥 Un participant a quitté l'appel de groupe.");
@@ -595,14 +604,15 @@ function voipSetupPC(isOfferer) {
     if (voipCall) voipPub({ from: CLIENT_ID, to: voipCall.peerId, type: "ice", callId: voipCall.callId, cand: e.candidate });
   };
   pc.ontrack = (e) => {
-    const v = document.getElementById("voip-remote");
-    if (v && e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); }
+    const rs = e.streams && e.streams[0];
+    if (rs) { voipRemoteStream = rs; voipAttachRemote(rs); }
   };
   pc.onconnectionstatechange = () => {
     if (!voipPC) return;
     if (pc.connectionState === "connected") voipOnConnected();
     else if (pc.connectionState === "failed") voipEnd(true, "⚠️ Connexion P2P impossible (réseaux restrictifs ?).");
   };
+  pc.onicecandidateerror = (ev) => { console.warn("[VoIP] candidat ICE inaccessible", ev && ev.errorCode); };
 
   if (isOfferer) {
     pc.createOffer()
@@ -612,23 +622,47 @@ function voipSetupPC(isOfferer) {
   }
 }
 
+// ---------- négociation : description distante + file d'attente ICE ----------
+// Un candidat ICE reçu AVANT la description distante est rejeté par le navigateur :
+// on les met donc en file et on les rejoue dès que la description est posée.
+function voipFlushPendingIce() {
+  if (!voipPC || !voipPendingIce.length) return;
+  const q = voipPendingIce.slice();
+  voipPendingIce = [];
+  q.forEach(c => { try { const p = voipPC.addIceCandidate(c); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
+}
+
+function voipSetRemoteDescription(desc) {
+  return voipPC.setRemoteDescription(desc).then(() => { voipRemoteReady = true; voipFlushPendingIce(); });
+}
+
+function voipAttachRemote(stream) {
+  const remote = document.getElementById("voip-remote");
+  if (!remote) return;
+  if (remote.srcObject !== stream) remote.srcObject = stream;
+  const p = remote.play(); if (p && p.catch) p.catch(() => {});
+}
+
 function voipOnOffer(data) {
   if (!voipPC || !voipCall) return;
-  voipPC.setRemoteDescription(new RTCSessionDescription(data.sdp))
+  voipRemoteReady = false;
+  voipSetRemoteDescription(new RTCSessionDescription(data.sdp))
     .then(() => voipPC.createAnswer())
     .then(a => voipPC.setLocalDescription(a))
     .then(() => voipPub({ from: CLIENT_ID, to: voipCall.peerId, type: "answer", callId: voipCall.callId, sdp: voipPC.localDescription }))
-    .catch(() => {});
+    .catch(e => console.error("[VoIP] offre ignorée :", e));
 }
 
 function voipOnAnswer(data) {
   if (!voipPC || !voipCall) return;
-  voipPC.setRemoteDescription(new RTCSessionDescription(data.sdp)).catch(() => {});
+  voipRemoteReady = false;
+  voipSetRemoteDescription(new RTCSessionDescription(data.sdp)).catch(e => console.error("[VoIP] réponse ignorée :", e));
 }
 
 function voipOnIce(data) {
   if (!voipPC || !voipCall || !data.cand) return;
-  voipPC.addIceCandidate(data.cand).catch(() => {});
+  if (!voipRemoteReady) { voipPendingIce.push(data.cand); return; }
+  try { const p = voipPC.addIceCandidate(data.cand); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 }
 
 // ---------- appel connecté ----------
@@ -684,6 +718,9 @@ function voipEnd(notify, reason) {
   if (voipPC) { try { voipPC.close(); } catch (e) {} voipPC = null; }
   if (voipLocalStream) { voipLocalStream.getTracks().forEach(t => t.stop()); voipLocalStream = null; }
   voipCall = null;
+  voipRemoteStream = null;
+  voipPendingIce = [];
+  voipRemoteReady = false;
   voipMicOn = true; voipCamOn = true; voipSeconds = 0;
   if (voipOverlay) { voipOverlay.remove(); voipOverlay = null; }
   if (reason) systemMsg(reason);
@@ -777,17 +814,24 @@ function voipBuildOverlay() {
   const remote = document.createElement("video");
   remote.id = "voip-remote";
   remote.autoplay = true; remote.playsInline = true;
+  if (!voipCall.video) {
+    // appel audio : l'élément doit exister et jouer pour qu'on entende l'autre,
+    // même s'il n'y a rien à afficher -> on le garde dans le DOM mais invisible
+    remote.style.cssText = "position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+  }
+  videos.appendChild(remote);
+  if (voipRemoteStream) voipAttachRemote(voipRemoteStream);
   if (voipCall.video) {
-    videos.appendChild(remote);
     const local = document.createElement("video");
     local.id = "voip-local";
     local.autoplay = true; local.muted = true; local.playsInline = true;
-    if (voipLocalStream) local.srcObject = voipLocalStream;
+    local.style.cssText = "width:100%;height:100%;object-fit:cover";
+    local.srcObject = voipLocalStream;
     videos.appendChild(local);
   } else {
     const emoji = document.createElement("div");
-    emoji.className = "voip-audio-only";
-    emoji.textContent = voipCall.phase === "connected" ? "🎙️" : "📞";
+    emoji.className = "voip-emoji";
+    emoji.textContent = "📞";
     videos.appendChild(emoji);
   }
   modal.appendChild(videos);
