@@ -1,3 +1,6 @@
-_check_github.cjs
-_idx_online.html
-_live_online.js
+node_modules/
+uploads/*
+!uploads/.gitkeep
+*.log
+.DS_Store
+Thumbs.db
