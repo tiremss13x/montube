@@ -53,6 +53,7 @@ let mqttClient = null;
 let brokerIndex = 0;
 let mqttOk = false;
 let mqttConnecting = false;
+let currentClient = null; // tentative EN COURS (pas encore connectée)
 
 // Présence des lives
 const presence = new Map(); // bid -> {pseudo, ts, topic}
@@ -92,6 +93,7 @@ function connectMqtt() {
     connectTimeout: 8000,
     protocolVersion: 4
   });
+  currentClient = client;
 
   client.on("connect", () => {
     mqttOk = true;
@@ -114,7 +116,10 @@ function connectMqtt() {
     // Le mqtt.js émet déjà "close" puis retente ; on bascule sur le broker suivant
     // si jamais rien ne se connecte après quelques secondes.
     setTimeout(() => {
-      if (!mqttOk && mqttClient === client) {
+      // FIX: mqttClient n'est assigné que sur "connect". Sur un broker mort il reste
+      // null => garde toujours fausse => AUCUN basculement vers le broker suivant.
+      if (!mqttOk && currentClient === client) {
+        currentClient = null;
         try { client.end(true); } catch {}
         mqttClient = null;
         mqttConnecting = false;
