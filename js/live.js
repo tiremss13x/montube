@@ -10,10 +10,13 @@
 // ---------- Identité ----------
 const LIVE_ID_KEY = "montube_live_id";
 function monClientId() {
-  let id = localStorage.getItem(LIVE_ID_KEY);
+  // Identité PAR ONGLET (sessionStorage). Si l'ID était partagé via localStorage,
+  // deux onglets du même navigateur utilisaient le MÊME clientId MQTT : le broker
+  // éjectait l'un en boucle, ce qui coupait les appels VoIP juste après décrochage.
+  let id = sessionStorage.getItem(LIVE_ID_KEY);
   if (!id) {
     id = "u" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-    localStorage.setItem(LIVE_ID_KEY, id);
+    sessionStorage.setItem(LIVE_ID_KEY, id);
   }
   return id;
 }

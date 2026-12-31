@@ -431,6 +431,7 @@ function voipTick() {
     voipSubscribedClient = null;
     voipSetStatus("off", "🔴 Hors ligne");
     if (voipCall) voipEnd(false, "⚠️ Appel interrompu (connexion perdue).");
+    if (voipGroup) { voipGroupBye(); voipGroupLeave(); systemMsg("⚠️ Appel de groupe interrompu (connexion perdue)."); }
   }
   renderVoipUsers();
 }
