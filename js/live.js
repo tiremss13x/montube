@@ -77,10 +77,8 @@ function setStatus(state, text) {
 function connectMqtt() {
   // Idempotent : live.js et voip.js peuvent appeler cette fonction au chargement
   if (mqttClient || mqttConnecting) return;
-  if (brokerIndex >= BROKERS.length) {
-    setStatus("off", "⚠️ Impossible de joindre le serveur de chat (réseau bloqué ?)");
-    return;
-  }
+  // On tourne en boucle sur les 3 brokers sans jamais abandonner définitivement.
+  if (brokerIndex >= BROKERS.length) brokerIndex = 0;
   const b = BROKERS[brokerIndex];
   mqttConnecting = true;
   setStatus("", "Connexion au serveur de chat (" + b.name + ")…");
@@ -88,46 +86,86 @@ function connectMqtt() {
   const client = mqtt.connect(b.url, {
     clientId: CLIENT_ID,
     clean: true,
-    keepalive: 30,
+    keepalive: 25,
     reconnectPeriod: 4000,
     connectTimeout: 8000,
     protocolVersion: 4
   });
   currentClient = client;
+  let ended = false;
+  let everConnected = false;
+  let watchdog = null;
+  let failover = null;
+
+  const clearTimers = () => {
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    if (failover) { clearTimeout(failover); failover = null; }
+  };
+
+  // Abandonne cette tentative et passe au broker suivant sans toucher aux clients plus récents.
+  const switchBroker = () => {
+    if (ended) return;
+    ended = true;
+    clearTimers();
+    try { client.end(true); } catch {}
+    if (currentClient === client) currentClient = null;
+    if (mqttClient === client) mqttClient = null;
+    mqttConnecting = false;
+    mqttOk = false;
+    brokerIndex = (brokerIndex + 1) % BROKERS.length;
+    setTimeout(connectMqtt, 400);
+  };
 
   client.on("connect", () => {
+    if (ended) return;
+    const firstConnect = !everConnected;
+    everConnected = true;
+    clearTimers();
     mqttOk = true;
     mqttConnecting = false;
     mqttClient = client;
+    currentClient = null;
     setStatus("on", "🟢 Connecté — le chat est en ligne");
-    systemMsg("Bienvenue " + monPseudo() + " ! Tu peux discuter et regarder/démarrer un live.");
+    if (firstConnect) systemMsg("Bienvenue " + monPseudo() + " ! Tu peux discuter et regarder/démarrer un live.");
     client.subscribe(NS + "/chat/general", { qos: 0 });
     client.subscribe(NS + "/presence/+", { qos: 0 });
+    if (currentWatch && currentWatch.viewTopic) {
+      try { client.subscribe(currentWatch.viewTopic, { qos: 0 }); } catch {}
+    }
     sendChatSystemJoin();
+    // CRUCIAL : avec clean:true, chaque (re)connexion MQTT efface les abonnements.
+    // On réabonne VoIP à chaque "connect" (et pas seulement au premier chargement).
+    if (typeof voipMqttConnect === "function") {
+      try { voipMqttConnect(client); } catch (e) { console.error("voipMqttConnect", e); }
+    }
   });
 
   client.on("message", (topic, payload) => {
+    if (ended) return;
     try { onMqttMessage(String(topic), JSON.parse(payload.toString())); } catch {}
   });
 
-  client.on("close", () => { mqttOk = false; setStatus("off", "🔴 Déconnecté du serveur de chat…"); });
+  client.on("close", () => {
+    if (ended) return;
+    mqttOk = false;
+    setStatus("off", "🔴 Déconnecté du serveur de chat…");
+    if (!everConnected) {
+      // Broker injoignable dès le départ : bascule rapide vers le suivant.
+      if (!failover) failover = setTimeout(switchBroker, 1500);
+    } else if (!failover) {
+      // mqtt.js retente tout seul toutes les 4 s ; si ça échoue pendant 20 s,
+      // on change de broker pour ne pas rester hors ligne indéfiniment.
+      failover = setTimeout(switchBroker, 20000);
+    }
+  });
 
   client.on("error", () => {
-    // Le mqtt.js émet déjà "close" puis retente ; on bascule sur le broker suivant
-    // si jamais rien ne se connecte après quelques secondes.
-    setTimeout(() => {
-      // FIX: mqttClient n'est assigné que sur "connect". Sur un broker mort il reste
-      // null => garde toujours fausse => AUCUN basculement vers le broker suivant.
-      if (!mqttOk && currentClient === client) {
-        currentClient = null;
-        try { client.end(true); } catch {}
-        mqttClient = null;
-        mqttConnecting = false;
-        brokerIndex++;
-        connectMqtt();
-      }
-    }, 6000);
+    if (ended) return;
+    if (!everConnected && !failover) failover = setTimeout(switchBroker, 6000);
   });
+
+  // Si le broker ne répond ni connect ni error (connexion bloquée), bascule au bout de 9 s.
+  watchdog = setTimeout(() => { if (!everConnected) switchBroker(); }, 9000);
 }
 
 // ---------- Messages MQTT ----------
@@ -135,7 +173,7 @@ function onMqttMessage(topic, data) {
   // VoIP (calls + présence) -> géré par voip.js
   if (typeof voipOnMqttMessage === "function") {
     const t = String(topic);
-    if (t.startsWith(NS + "/calls/") || t.startsWith(NS + "/voip/") || t.startsWith(NS + "/group/")) {
+    if (t.startsWith(NS + "/calls/") || t.startsWith(NS + "/voip/") || t.startsWith(NS + "/group/") || t.startsWith(NS + "/group-presence/")) {
       try { voipOnMqttMessage(t, data); } catch (e) { console.error("voip", e); }
       return;
     }

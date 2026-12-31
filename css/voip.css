@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 10000;
   padding: 16px;
 }
 .voip-modal {
@@ -74,7 +74,9 @@
 }
 #voip-remote {
   width: 100%;
+  height: 340px;
   max-height: 340px;
+  object-fit: cover;
   background: #000;
   display: block;
 }
@@ -84,12 +86,19 @@
   bottom: 8px;
   width: 30%;
   max-width: 150px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   border-radius: 8px;
   border: 2px solid rgba(255, 255, 255, .25);
   transform: scaleX(-1); /* miroir, comme une webcam naturelle */
   background: #000;
+  z-index: 2;
 }
-.voip-audio-only { font-size: 64px; padding: 48px 0; }
+@media (max-width: 640px) {
+  #voip-remote { height: 230px; max-height: 230px; }
+}
+.voip-audio-only { font-size: 64px; padding: 48px 0; text-align: center; }
+.voip-user button:disabled { opacity: .45; cursor: not-allowed; }
 .voip-controls {
   display: flex;
   gap: 8px;
